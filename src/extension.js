@@ -4,12 +4,12 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {makePage}=require('./page');
 function activate(context){
-  const provider={
-    resolveWebviewView(view){
-      view.webview.options={enableScripts:true,localResourceRoots:[]};
-      view.webview.html=makePage().html;
-      view.webview.onDidReceiveMessage(async ({action,payload={}})=>{
+  function bindWebview(webview,view){
+    webview.options={enableScripts:true,localResourceRoots:[]};
+    webview.html=makePage({view}).html;
+    return webview.onDidReceiveMessage(async ({action,payload={}})=>{
         try{
+          if(action==='openWorkspace'){await vscode.commands.executeCommand('mergecrew.open');return;}
           if(action==='startLocal'){await vscode.commands.executeCommand('mergecrew.startLocal');return;}
           const target=new URL(vscode.workspace.getConfiguration('mergecrew').get('runnerUrl'));
           const local=['localhost','127.0.0.1','[::1]'].includes(target.hostname);
@@ -26,17 +26,28 @@ function activate(context){
             return json;
           };
           const result=await request(method,route);
-          if(action==='result'){await view.webview.postMessage({result,id,action});return;}
+          if(action==='result'){await webview.postMessage({result,id,action});return;}
           const board=action==='snapshot'?result:await request('GET','/board');
-          await view.webview.postMessage({board,action});
+          await webview.postMessage({board,action});
         }catch(e){
-          await view.webview.postMessage({action,error:e.message==='fetch failed'?'Runner not reachable. Use Start Local Runner or configure a remote HTTPS runner.':e.message});
+          await webview.postMessage({action,error:e.message==='fetch failed'?'Runner not reachable. Use Start Local Runner or configure a remote HTTPS runner.':e.message});
         }
       });
-    }
-  };
+  }
+  let workspacePanel;
+  const provider={resolveWebviewView(view){
+    const bridge=bindWebview(view.webview,'sidebar');
+    view.onDidDispose?.(()=>bridge?.dispose());
+  }};
   context.subscriptions.push(vscode.window.registerWebviewViewProvider('mergecrew.board',provider));
-  context.subscriptions.push(vscode.commands.registerCommand('mergecrew.open',()=>vscode.commands.executeCommand('mergecrew.board.focus')));
+  context.subscriptions.push(vscode.commands.registerCommand('mergecrew.open',()=>{
+    if(workspacePanel){workspacePanel.reveal(vscode.ViewColumn.Active);return;}
+    const panel=vscode.window.createWebviewPanel('mergecrew.workspace','MergeCrew Workspace',vscode.ViewColumn.Active,{enableScripts:true,retainContextWhenHidden:true});
+    workspacePanel=panel;
+    const bridge=bindWebview(panel.webview,'workspace');
+    panel.onDidDispose(()=>{if(workspacePanel===panel)workspacePanel=undefined;bridge?.dispose();});
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand('mergecrew.sidebar',()=>vscode.commands.executeCommand('mergecrew.board.focus')));
   context.subscriptions.push(vscode.commands.registerCommand('mergecrew.token',async ()=>{
     const origin=new URL(vscode.workspace.getConfiguration('mergecrew').get('runnerUrl')).origin;
     const token=await vscode.window.showInputBox({password:true,ignoreFocusOut:true,prompt:'Runner token for '+origin+' (leave empty to clear)'});

@@ -4,13 +4,15 @@
 
 **A UniqueOSS workspace for live coding agents.** Queue tasks, follow each agent's progress, and review its proposed changes from VS Code or the browser. The browser dashboard and the extension use the same runner and agent board.
 
+![MergeCrew workspace running inside the VS Code editor with three completed agents and the task composer](docs/media/v040-workspace-live-results.png)
+
 ## Start here: VS Code
 
-1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew), or use **Extensions: Install from VSIX…** with [the v0.3.0 package](dist/MergeCrew-0.3.0.vsix).
+1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew), or use **Extensions: Install from VSIX…** with [the v0.4.0 package](dist/MergeCrew-0.4.0.vsix).
 2. Install **Node.js 20+**, **Git**, and the **Codex CLI** on the computer where you want the workers to run. Sign into Codex there. If you use a compatible model server instead, follow [Use another model](#use-another-model).
-3. Open a trusted Git project with at least one commit. In the Command Palette, run **MergeCrew: Open Agent Board**.
+3. Open a trusted Git project with at least one commit. In the Command Palette, run **MergeCrew: Open Agent Board** to open the full chat-style workspace inside VS Code. For a compact view, use **MergeCrew: Open Agent Sidebar** or click the MergeCrew icon.
 4. Open **Settings** in the Agent Board and choose **Start local runner**. Keep its terminal running. The connection indicator should switch to **Runner connected**.
-5. Choose **+ New task**. For a quick example, enter: “Add a function that sums a list of numbers, and test it with an empty list.” Click **Add agent**.
+5. Use the **task composer** at the bottom. Leave **Agents** at **1** for a single task, type “Add a function that sums a list of numbers, and test it with an empty list,” and click **Send task**. If the model needs a target file, complete the options dialog.
 
 The runner clones the committed repository into a separate checkout for each task. It doesn't see uncommitted files, and it doesn't push, deploy, or merge changes into your project.
 
@@ -31,12 +33,24 @@ npm start
 
 Open **http://127.0.0.1:8787** on the runner computer. To use the VS Code extension with a separately hosted runner, set **MergeCrew: Runner Url** and then **MergeCrew: Set Runner Token**. Use HTTPS and a private network or access controls for remote use. A separately hosted runner can keep working when you close VS Code, but not when its host goes offline.
 
+## Create several agents from one prompt
+
+1. In the composer, set **Agents** to the number you need. Try **3** first.
+2. Write a goal, such as “Add CSV export to the sales dashboard,” and click **Send task**.
+3. In **Review agent assignments**, edit the suggested implementation, test, and documentation work. Suggestions are starter text, not an automatically verified plan. If you enter exactly one line per selected agent, MergeCrew uses your lines instead. Larger crews leave additional slots for you to fill. A compatible model server also needs a different relative target file for each assignment.
+4. Click **Queue 3 agents** (or your selected count). Only this confirmation creates the agents and starts available workers. The board numbers them automatically, starting after the last agent already present.
+5. Open any agent to see its task and activity. After it completes, click **View diff**. MergeCrew does not merge the changes for you.
+
+[See the three-agent assignment review in VS Code](docs/media/v040-workspace-agent-plan.png).
+
+For example, you can assign one agent to implement the export, one to write tests, and one to update the documentation. Make file ownership explicit in each assignment. If tasks depend on one another, use **Options → Start after** when adding a single task; this controls run order, not integration.
+
 ## Work through a task
 
 | What you want to do | Where to go |
 | --- | --- |
-| Split a feature into subtasks | Choose **Queue multiple agents** and paste one task per line. Add up to 200 tasks in one batch. |
-| Start B after A | Add B with A selected under **Start after**. This orders work only; it does not combine their changes. |
+| Create a crew from a goal | Set **Agents** in the composer, send the goal, and review the assignments before queueing. |\n| Paste an existing task list | Choose **Queue batch** and paste one task per line. Add up to 200 tasks in one batch. |
+| Start B after A | Add B from **Options**, with A selected under **Start after**. This orders work only; it does not combine their changes. |
 | Find Agent 125 | Enter **125** or **Agent 125** in search. Search also matches task text and file paths. |
 | See every agent | Select **All agents** and **All rows**, or browse in pages of 12, 25, or 50. |
 | Follow progress | Use the running or queued views. Open any row to see its activity and milestone. |
@@ -76,7 +90,7 @@ The board tracks up to **500 agents per run**, not 500 workers at once. If the r
 
 `npm test` covers queue limits, dependencies, comments, cancellation, extension routing, and the model adapter. Unit tests use fixtures and do not incur model calls. Live proof for the redesigned dashboard is recorded separately below.
 
-## Latest dashboard: 125 live agents
+## Dashboard scale check: 125 live agents (v0.3)
 
 The redesigned browser workspace queued **125 live agents** using Qwen2.5-Coder-0.5B-Instruct through a local llama.cpp endpoint. **All 125 jobs finished and all 125 output files matched the expected JSON**, with four active worker slots and zero failures. This took **35.1 seconds on the controlled sample**, not on a production codebase. The browser test also rendered all 125 rows at once, searched for Agent 125, opened its actual diff, and checked the dark theme at phone width.
 

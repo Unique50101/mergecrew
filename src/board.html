@@ -15,9 +15,50 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 @media(max-width:960px){.shell{grid-template-columns:164px minmax(0,1fr)}.content{padding-inline:16px}.topbar{padding-inline:16px}.columns,.agent-row{grid-template-columns:75px minmax(90px,1fr) 83px 100px;gap:7px;padding-inline:8px}}
 @media(max-width:740px){.shell{display:block}.rail{padding:9px 11px;gap:7px;border-right:0;border-bottom:1px solid var(--line)}.rail nav{display:flex;overflow:auto;gap:3px}.rail nav small,.rail nav .symbol,.rail nav .count,.rail .tools{display:none}.rail nav button{font-size:11px;white-space:nowrap;padding:4px 7px}.brand{padding:0}.brand-mark{width:27px;height:27px}.brand-mark svg{width:19px;height:19px}.brand strong{font-size:13px}.brand small{font-size:9px}.topbar{min-height:41px;padding:5px 11px}.content{padding:17px 10px}.heading{display:block}.heading h1{font-size:29px;margin-bottom:4px}.heading p:last-child{font-size:12px}.head-actions{margin-top:9px}.head-actions button{font-size:11px;padding:5px 8px}.metrics{margin:12px 0}.metric{padding:7px 6px}.metric strong{font-size:19px}.metric span{font-size:9px}.statusline{margin-top:8px;gap:4px 9px}.listbar{padding:8px}.list-controls{width:100%}.list-controls label:first-child{flex:1;min-width:0}.agent-row{grid-template-columns:70px minmax(75px,1fr) 82px;gap:5px;padding:7px 7px}.columns{display:none}.agent-row .progress-cell{grid-column:2 / 4}.agent-row .task-name{font-size:11px}.agent-row .identity{font-size:10px}.file-name{font-size:9px}.pill{font-size:9px}.progress-cell progress{height:4px}.progress-cell .percent{font-size:9px}.pager{padding:6px}.pager div{gap:3px}}
 @media(max-width:340px){.rail nav .wide-only{display:none}.head-actions{gap:3px}.head-actions button{padding:4px 6px}.agent-row{grid-template-columns:60px minmax(50px,1fr) 64px}}
+
+:root{--shadow:0 8px 38px #1b22130b}
+.main{display:flex;flex-direction:column;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:4;background:var(--bg)}
+.content{width:100%;flex:1}
+.top-actions{display:flex;align-items:center;gap:5px}
+.heading h1{font-size:clamp(24px,3.2vw,35px)}
+.head-actions{margin-bottom:2px}
+.composer-dock{position:sticky;bottom:0;z-index:3;background:var(--bg);padding:11px 26px 13px;border-top:1px solid var(--line)}
+.composer-frame{max-width:900px;margin:auto}
+.compose-box{background:var(--panel);border:1px solid var(--line);border-radius:19px;padding:9px 10px 8px;box-shadow:var(--shadow)}
+.compose-box:focus-within{border-color:var(--focus)}
+.compose-box textarea{min-height:36px;max-height:156px;margin:0;border:0;padding:5px 6px;display:block;background:transparent;resize:none;font-size:14px}
+.compose-box textarea:focus-visible{outline:none}
+.compose-options{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.compose-tools{display:flex;align-items:center;gap:4px;min-width:0}
+.compose-options button{padding:5px 8px;font-size:11px}
+.compose-options button.primary{border-radius:16px;padding:6px 12px;white-space:nowrap}
+.compose-caption{font-size:10px;color:var(--muted);text-align:center;margin-top:5px}
+.compose-caption.danger{color:var(--red)}
+.welcome{max-width:720px;margin:clamp(26px,10vh,108px) auto 38px;text-align:center}
+.welcome .welcome-mark{display:inline-block;border:1px solid var(--line);border-radius:100%;width:39px;height:39px;line-height:37px;color:var(--muted);margin-bottom:7px}
+.welcome h2{font-size:clamp(23px,4vw,37px);line-height:1.17;letter-spacing:-.05em;margin:0 0 9px}
+.welcome p{color:var(--muted);font-size:13px}
+.welcome-options{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin:16px 0 12px}
+.welcome-options button{font-size:11px;padding:5px 9px}
+.connection-action{font-size:11px;padding:4px 7px}
+.crew-size{display:flex;align-items:center;gap:4px;white-space:nowrap;color:var(--muted);font-size:11px;font-weight:630}
+.crew-size input[type=number]{width:54px;margin:0;padding:3px 5px;font-size:11px}
+dialog#plan-dialog{width:min(755px,calc(100% - 22px))}
+.plan-row{border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:66px 1fr;gap:6px;align-items:start;margin-top:6px}
+.plan-row strong{font-size:11px;padding-top:10px}
+.plan-entry{display:grid;gap:6px}
+.plan-entry textarea{min-height:47px}
+@media (max-width:370px){.compose-tools{gap:1px}.crew-size input[type=number]{width:39px;padding:3px 2px}.compose-options button{padding:4px}.compose-options button.primary{padding:5px 8px}}
+.agent-message{border-radius:12px;background:var(--rail);border:1px solid var(--line);padding:10px 12px}
+.agent-message small{display:block;font-weight:680;margin-bottom:5px}
+.activity-list{list-style:none;padding:0!important}
+.activity-list li{border-left:2px solid var(--line);padding:3px 0 6px 9px;font-size:12px;overflow-wrap:anywhere}
+.activity-list li:last-child{border-left-color:var(--ink)}
+@media (max-width:740px){.composer-dock{padding:7px 9px 8px}.compose-box{border-radius:13px;padding:6px}.compose-box textarea{font-size:12px;min-height:31px}.compose-caption{display:none}.topbar{position:static}.welcome{margin:20px auto 28px}.head-actions #queue-batch{display:none}.welcome p{font-size:11px}.welcome-options{margin:7px 0}.welcome-options button{font-size:10px}}
 </style>
 </head>
-<body>
+<body data-view="{{VIEW}}">
 <div class="shell">
   <aside class="rail" aria-label="Workspace navigation">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 8h3c4 0 4 8 9 8h3M7 16h15M7 24h3c4 0 4-8 9-8h3" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><circle cx="5" cy="8" r="1.9" fill="currentColor"/><circle cx="5" cy="16" r="1.9" fill="currentColor"/><circle cx="5" cy="24" r="1.9" fill="currentColor"/><path d="m22 16 3 3 4-6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>MergeCrew</strong><small>UniqueOSS</small></div></div>
@@ -32,19 +73,29 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
     <div class="tools"><span class="eyebrow">Workspace tools</span><button type="button" class="quiet" id="prefs">Runner &amp; appearance</button></div>
   </aside>
   <main class="main">
-    <div class="topbar"><span class="crumb">Workspace / <b id="project">Agent board</b></span><span class="live" id="live-indicator">Connecting</span><button class="quiet" id="prefs-top" type="button" aria-label="Runner and appearance">Settings</button></div>
+    <div class="topbar"><span class="crumb">Workspace / <b id="project">Agent board</b></span><span class="live" id="live-indicator">Connecting</span><div class="top-actions"><button class="quiet" id="full-view" type="button" hidden>Open workspace</button><button class="quiet" id="prefs-top" type="button" aria-label="Runner and appearance">Settings</button></div></div>
     <section class="content" aria-label="Agent workspace">
-      <div class="heading"><div><p class="eyebrow">Agent workspace</p><h1>Agent dashboard</h1><p>Queue coding tasks, follow each agent’s milestones, and review the code it produces.</p></div><div class="head-actions"><button type="button" id="queue-batch">Queue multiple agents</button><button type="button" id="new-task" class="primary">+ New task</button></div></div>
-      <div class="statusline"><span class="mode" id="mode">Live coding agents</span><span id="status" role="status">Connecting to runner…</span><span id="capacity"></span></div>
+      <div class="heading"><div><p class="eyebrow">Agent workspace</p><h1>Agent dashboard</h1><p>Queue coding tasks, follow each agent’s milestones, and review the code it produces.</p></div><div class="head-actions"><button type="button" id="queue-batch">Queue multiple agents</button></div></div>
+      <div class="statusline"><span class="mode" id="mode">Live coding agents</span><span id="status" role="status">Connecting to runner…</span><span id="capacity"></span><button type="button" id="connect-runner" class="connection-action" hidden>Start runner</button></div>
       <p id="feedback" role="alert"></p>
-      <section class="metrics" aria-label="Board totals">
+      <section class="welcome" id="welcome" aria-label="Getting started">
+        <span class="welcome-mark" aria-hidden="true">◇</span>
+        <h2>What should the crew work on?</h2>
+        <p>Describe one coding task below, or queue a batch of independent jobs.</p>
+        <div class="welcome-options">
+          <button type="button" data-example="Write focused tests for the existing input validation. Report what passed.">Write tests</button>
+          <button type="button" data-example="Explain how the main module works and improve its contributor documentation.">Improve docs</button>
+          <button type="button" data-example="Review the current error handling and propose a small improvement.">Review a feature</button>
+        </div>
+      </section>
+      <section class="metrics" id="metric-section" aria-label="Board totals" hidden>
         <div class="metric"><strong data-count="total">0</strong><span>All agents</span></div>
         <div class="metric"><strong data-count="running">0</strong><span>Running</span></div>
         <div class="metric"><strong data-count="queued">0</strong><span>Queued</span></div>
         <div class="metric"><strong data-count="completed">0</strong><span>Completed</span></div>
       </section>
       <span id="summary" class="sr" aria-live="polite"></span>
-      <section class="agents" aria-label="Agent list">
+      <section class="agents" id="agent-list" aria-label="Agent list" hidden>
         <header class="listbar"><div><h2 id="list-heading">All agents</h2><p>Open an agent to see its task, activity, and results.</p></div><div class="list-controls">
           <label><span class="sr">Search agents</span><input id="query" type="search" placeholder="Agent number, task, or file" autocomplete="off"></label>
           <label><span class="sr">Filter agents</span><select id="filter"><option value="all">All statuses</option><option value="active">Running</option><option value="queued">Queued / waiting</option><option value="done">Completed</option><option value="failed">Failed / interrupted</option><option value="cancelled">Cancelled</option></select></label>
@@ -54,10 +105,23 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
         <div class="pager"><p id="page-range">0 agents</p><div><label><span class="sr">Agents per page</span><select id="page-size"><option value="12">12/page</option><option value="25">25/page</option><option value="50">50/page</option><option value="all">All rows</option></select></label><button type="button" id="prev">Previous</button><button type="button" id="next">Next</button></div></div>
       </section>
     </section>
+    <footer class="composer-dock"><div class="composer-frame"><form id="compose" class="compose-box">
+      <label class="sr" for="compose-text">Task composer</label>
+      <textarea id="compose-text" rows="1" maxlength="4000" required placeholder="Ask an agent to work on your project…"></textarea>
+      <div class="compose-options"><div class="compose-tools">
+        <label class="crew-size">Agents <input type="number" id="crew-size" aria-label="Number of agents" value="1" min="1" max="200" step="1"></label>
+        <button type="button" id="compose-options" class="quiet">Options</button>
+        <button type="button" id="compose-batch" class="quiet">Queue batch</button>
+      </div><button id="compose-submit" class="primary" type="submit">Send task</button></div>
+    </form><p id="compose-caption" class="compose-caption">Tasks use isolated checkouts. Changes remain yours to review.</p></div></footer>
   </main>
 </div>
 <dialog id="task-dialog" aria-labelledby="task-heading"><header><h2 id="task-heading">New agent task</h2><button type="button" data-close aria-label="Close">×</button></header><form class="inside" id="add"><label>Task<textarea name="task" required maxlength="4000" rows="3" placeholder="Describe what this agent should implement or investigate."></textarea></label><label id="target" hidden>Target file<input name="targetFile" maxlength="220" placeholder="e.g. src/feature.js"></label><label>Start after<select name="dependency"><option value="">No dependency</option></select></label><div class="row"><button class="primary">Add agent</button></div><p class="danger" data-dialog-error role="alert"></p></form></dialog>
 <dialog id="batch-dialog" aria-labelledby="batch-heading"><header><h2 id="batch-heading">Queue multiple agents</h2><button type="button" data-close aria-label="Close">×</button></header><form id="batch" class="inside"><label>Tasks, one per line<textarea name="tasks" required rows="8" maxlength="900000"></textarea></label><p><small id="batch-format">Use one task per line.</small></p><div class="row"><button class="primary">Queue batch</button></div><p class="danger" data-dialog-error role="alert"></p></form></dialog>
+<dialog id="plan-dialog" aria-labelledby="plan-heading"><header><h2 id="plan-heading">Review agent assignments</h2><button type="button" data-close aria-label="Close">×</button></header><form id="plan" class="inside">
+  <p id="plan-help" class="text-muted"></p><div id="plan-rows"></div>
+  <div class="row"><button type="submit" id="plan-submit" class="primary">Queue agents</button></div><p class="danger" data-dialog-error role="alert"></p>
+</form></dialog>
 <dialog id="settings-dialog" aria-labelledby="settings-heading"><header><h2 id="settings-heading">Runner &amp; appearance</h2><button type="button" data-close aria-label="Close">×</button></header><div class="inside"><label>Appearance<select id="theme"><option value="auto">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label><div class="row"><button type="button" id="local" hidden>Start local runner</button><button type="button" id="token" hidden>Runner token</button></div></div></dialog>
 <dialog id="agent-dialog" aria-labelledby="agent-heading"><header><h2 id="agent-heading">Agent details</h2><button type="button" data-close aria-label="Close">×</button></header><div class="inside" id="agent-detail"></div></dialog>
 <script nonce="{{NONCE}}">
@@ -68,18 +132,22 @@ const rangeLabels={all:'All agents',active:'Running agents',queued:'Queued agent
 const terminal=['done','cancelled','failed','interrupted','cancelling'];
 const make=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;};
 const btn=(label,fn)=>{const e=make('button',label);e.type='button';e.onclick=fn;return e;};
-let current,revision,selected,pageIndex=0,awaiting=null,snapshotBusy=false,lastRowsKey='',lastDetailKey='';
+let current,revision,selected,pageIndex=0,awaiting=null,snapshotBusy=false,lastRowsKey='',lastDetailKey='',pendingForm=null,online=false;
 const results=new Map();
 function onError(message){
   const dialog=document.querySelector('dialog[open]');
   const error=dialog?.querySelector('[data-dialog-error]')||$('#feedback');
   error.textContent=message;
-  awaiting=null;
+  awaiting=null;pendingForm=null;$('#compose-submit').disabled=false;
 }
 function closedSuccess(action){
   if(!awaiting||action!==awaiting)return;
-  const dialog=action==='batch'?$('#batch-dialog'):$('#task-dialog');
-  dialog.querySelector('form').reset();dialog.close();awaiting=null;
+  const dialog=$(pendingForm||(action==='batch'?'#batch-dialog':'#task-dialog'));
+  dialog.querySelector('form').reset();if(dialog.open)dialog.close();
+  if(action==='add'||dialog.id==='plan-dialog'){
+    $('#compose-text').value='';saveUi({draft:''});fitComposer();
+  }
+  $('#compose-submit').disabled=false;awaiting=null;pendingForm=null;
 }
 const send=async(action,payload={})=>{
   if(api){api.postMessage({action,payload});return;}
@@ -102,6 +170,9 @@ function poll(){
   return send('snapshot').finally(()=>{snapshotBusy=false;});
 }
 function connection(valid,message){
+  online=valid;$('#connect-runner').hidden=valid||!api;
+  $('#compose-caption').textContent=valid?'Tasks use isolated checkouts. Changes remain yours to review.':'Start or connect the runner before sending a task.';
+  $('#compose-caption').classList.toggle('danger',!valid);
   $('#live-indicator').classList.toggle('connected',valid);
   $('#live-indicator').textContent=valid?'Runner connected':'Runner unavailable';
   $('#status').textContent=message;
@@ -120,6 +191,7 @@ function receive(msg){
   $('#mode').textContent='Live · '+current.provider;
   $('#capacity').textContent=current.capacity?'Up to '+current.capacity+' agents per board':'';
   $('#target').hidden=!current.requiresTarget;$('#target input').required=!!current.requiresTarget;
+  $('#crew-size').max=String(Math.max(1,Math.min(current.batchCapacity||100,(current.capacity||100)-current.agents.length)));
   $('#batch-format').textContent=(current.requiresTarget?'Use target/file.js | Task instructions':'Use one task per line')+
       ' · up to '+(current.batchCapacity||100)+' per batch.';
   const dependency=$('#add [name=dependency]'),prev=dependency.value;
@@ -140,6 +212,7 @@ function progressOf(a){
 function render(){
   if(!current){$('#cards').replaceChildren(make('p','Start or connect a live runner to see your agents.','empty'));return;}
   const summary=current.summary;
+  $('#welcome').hidden=summary.total>0;$('#metric-section').hidden=summary.total===0;$('#agent-list').hidden=summary.total===0;
   for(const e of document.querySelectorAll('[data-count]')) e.textContent=summary[e.dataset.count];
   $('#summary').textContent=summary.total+' agents · '+summary.running+' running · '+summary.queued+' queued · '+summary.completed+' completed · '+summary.failed+' failed · '+summary.cancelled+' cancelled';
   const f=$('#filter').value, query=$('#query').value.trim().toLowerCase();
@@ -183,7 +256,8 @@ function renderDetail(force){
   $('#agent-heading').textContent='Agent '+a.ordinal;
   const panel=$('#agent-detail'),old=panel.querySelector('#comment-text'),draft=old?.value||'',wasFocused=document.activeElement===old&&!!old,start=old?.selectionStart,end=old?.selectionEnd;
   const [state,display]=statusOf(a);
-  const nodes=[make('span',display,'pill '+state),progressOf(a),make('p',a.task,'task-text')];
+  const taskBubble=make('div',undefined,'agent-message');taskBubble.append(make('small','Task'),make('p',a.task,'task-text'));
+  const nodes=[make('span',display,'pill '+state),progressOf(a),taskBubble];
   if(a.targetFile)nodes.push(make('code',a.targetFile));
   if(a.error)nodes.push(make('p',a.error,'danger'));
   if(a.result){
@@ -202,7 +276,7 @@ function renderDetail(force){
     form.append(label,sendButton,btn('Cancel task',()=>send('cancel',{id:a.id})));nodes.push(form);
   }
   const activity=make('section',undefined,'block');activity.append(make('h3','Activity and comments'));
-  const ul=make('ol');
+  const ul=make('ol',undefined,'activity-list');
   for(const event of a.events)ul.append(make('li',event.label));
   for(const c of a.comments)ul.append(make('li',c.text+' ('+c.state+')'));
   activity.append(ul);nodes.push(activity);
@@ -218,18 +292,17 @@ for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>applyFil
 $('#page-size').onchange=()=>{pageIndex=0;render();};
 $('#prev').onclick=()=>{pageIndex=Math.max(0,pageIndex-1);render();};
 $('#next').onclick=()=>{pageIndex++;render();};
-$('#new-task').onclick=()=>openDialog('#task-dialog');
-$('#queue-batch').onclick=()=>openDialog('#batch-dialog');
+$('#queue-batch').onclick=$('#compose-batch').onclick=()=>openDialog('#batch-dialog');
 $('#prefs').onclick=$('#prefs-top').onclick=()=>openDialog('#settings-dialog');
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 $('#agent-dialog').addEventListener('close',()=>{const id=selected;selected=null;[...document.querySelectorAll('[data-agent-id]')].find(x=>x.dataset.agentId===id)?.focus({preventScroll:true});});
 $('#add').onsubmit=e=>{
   e.preventDefault();const form=new FormData(e.target),dependency=form.get('dependency');
-  if(awaiting)return;awaiting='add';
+  if(awaiting)return;if(!online){onError('Connect a runner before sending a task.');return;}awaiting='add';pendingForm='#task-dialog';$('#compose-submit').disabled=true;
   send('add',{task:form.get('task'),targetFile:form.get('targetFile'),dependencies:dependency?[dependency]:[]});
 };
 $('#batch').onsubmit=e=>{
-  e.preventDefault();if(!current||awaiting)return;
+  e.preventDefault();if(!current||awaiting)return;if(!online){onError('Connect a runner before queueing tasks.');return;}
   const lines=new FormData(e.target).get('tasks').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const tasks=[];
   for(const line of lines){
@@ -237,15 +310,88 @@ $('#batch').onsubmit=e=>{
       tasks.push({targetFile:line.slice(0,sep).trim(),task:line.slice(sep+1).trim()});
     }else tasks.push({task:line});
   }
-  awaiting='batch';send('batch',{tasks});
+  awaiting='batch';pendingForm='#batch-dialog';send('batch',{tasks});
 };
+const draftField=$('#compose-text');
+const saveUi=changes=>{if(api)api.setState({...api.getState(),...changes});else for(const [k,v] of Object.entries(changes))sessionStorage.setItem('mergecrew-ui-'+k,v);};
+function fitComposer(){draftField.style.height='auto';draftField.style.height=Math.min(156,draftField.scrollHeight)+'px';}
+
+const assignmentIdeas=[
+  'Implement the smallest working version of the core feature. Keep the change scoped and list the files you touched.',
+  'Write focused tests for the expected behavior and edge cases. Keep your work to test files and report what you ran.',
+  'Update the user-facing instructions for the requested behavior. Keep your work to documentation.',
+  'Review the existing interfaces and identify compatibility risks. Report findings; do not edit code.',
+  'Review input validation and error handling in the current implementation. Report specific gaps without editing shared files.',
+  'Identify integration and rollout checks for the feature. Report a short verification checklist.',
+  'Review maintainability and identify code paths that can be kept out of scope. Report notes only.',
+  'Review performance-sensitive parts of the existing feature and propose measurements. Report notes only.'
+];
+function openAgentPlan(goal,total){
+  const available=(current.capacity||100)-current.agents.length;
+  if(total>available||total>(current.batchCapacity||100)){
+    onError('Only '+Math.max(0,Math.min(available,current.batchCapacity||100))+' agent slots are available for this batch.');return;
+  }
+  const lines=goal.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  const spread=lines.length===total?lines:null;
+  const region=$('#plan-rows'),rows=[];
+  $('#plan-help').textContent='Review '+total+' assignments before sending. Starter suggestions are editable. Each agent gets its own checkout.'+
+    (current.requiresTarget?' Add a relative target file for every agent.':' Use different files or roles to avoid overlapping changes.');
+  $('#plan-submit').textContent='Queue '+total+' agents';
+  for(let i=0;i<total;i++){
+    const row=make('div',undefined,'plan-row'),entry=make('div',undefined,'plan-entry');
+    const n=i+1,task=make('textarea');task.required=true;task.maxLength=4000;task.setAttribute('aria-label','Assignment '+n);
+    if(spread)task.value=spread[i];
+    else if(i<assignmentIdeas.length)task.value=('Project goal: '+goal+'\n\nAssignment: '+assignmentIdeas[i]).slice(0,4000);
+    else task.placeholder='Describe a distinct assignment for this agent';
+    task.dataset.planTask='';
+    entry.append(task);
+    if(current.requiresTarget){
+      const target=make('input');target.required=true;target.maxLength=220;target.placeholder='relative/path.ext';target.setAttribute('aria-label','Target file '+n);target.dataset.planTarget='';entry.append(target);
+    }
+    row.append(make('strong','Slot '+n),entry);rows.push(row);
+  }
+  region.replaceChildren(...rows);openDialog('#plan-dialog');
+}
+$('#plan').onsubmit=e=>{
+  e.preventDefault();if(awaiting||!online)return;
+  const nodes=[...e.currentTarget.querySelectorAll('.plan-entry')];
+  const tasks=nodes.map(row=>({task:row.querySelector('[data-plan-task]').value.trim(),targetFile:row.querySelector('[data-plan-target]')?.value.trim()||''}));
+  if(tasks.some(x=>!x.task)){onError('Give each selected agent a distinct assignment.');return;}
+  if(new Set(tasks.map(x=>x.task.toLowerCase().replace(/\s+/g,' '))).size!==tasks.length){onError('Duplicate assignments found. Give each agent a distinct task.');return;}
+  if(current.requiresTarget&&new Set(tasks.map(x=>x.targetFile.toLowerCase())).size!==tasks.length){onError('Use distinct target files for a multi-agent draft, or queue overlapping changes separately.');return;}
+  awaiting='batch';pendingForm='#plan-dialog';send('batch',{tasks});
+};
+function openTaskOptions(){const field=$('#add [name=task]');field.value=draftField.value;openDialog('#task-dialog');}
+draftField.value=(api?(api.getState()||{}).draft:sessionStorage.getItem('mergecrew-ui-draft'))||'';
+$('#crew-size').onchange=()=>saveUi({crewSize:String($('#crew-size').value)});
+const savedCrew=api?(api.getState()||{}).crewSize:sessionStorage.getItem('mergecrew-ui-crewSize');if(savedCrew&&Number(savedCrew)>=1&&Number(savedCrew)<=200)$('#crew-size').value=savedCrew;
+draftField.oninput=()=>{saveUi({draft:draftField.value});fitComposer();};
+draftField.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#compose').requestSubmit();}};
+$('#compose-options').onclick=()=>{const total=$('#crew-size').valueAsNumber;const goal=draftField.value.trim();if(total>1){if(!goal||!current){onError('Enter a project goal and connect the runner first.');return;}openAgentPlan(goal,total);}else openTaskOptions();};
+$('#compose').onsubmit=e=>{
+  e.preventDefault();
+  if(awaiting)return;
+  if(!online){onError('Connect a runner before sending a task.');return;}
+  const task=draftField.value.trim();if(!task)return;
+  const count=$('#crew-size').valueAsNumber;if(!Number.isInteger(count)||count<1){onError('Choose a valid number of agents.');return;}
+  if(count>1){openAgentPlan(task,count);return;}
+  if(current?.requiresTarget){openTaskOptions();$('#target input').focus();return;}
+  $('#feedback').textContent='';awaiting='add';pendingForm='#task-dialog';$('#compose-submit').disabled=true;
+  send('add',{task,dependencies:[]});
+};
+$('#task-dialog').addEventListener('close',()=>{
+  const value=$('#add [name=task]').value;
+  if(value.trim()&&!awaiting){draftField.value=value;saveUi({draft:value});fitComposer();}
+});
+for(const b of document.querySelectorAll('[data-example]'))b.onclick=()=>{draftField.value=b.dataset.example;draftField.oninput();draftField.focus();};
+fitComposer();
 const preference=matchMedia('(prefers-color-scheme: dark)');
 const setTheme=value=>{document.documentElement.dataset.theme=value==='auto'?(preference.matches?'dark':'light'):value;};
 const storedTheme=()=>api?(api.getState()||{}).theme:localStorage.getItem('mergecrew-theme');
 $('#theme').value=storedTheme()||'auto';setTheme($('#theme').value);
-$('#theme').onchange=()=>{const value=$('#theme').value;if(api)api.setState({theme:value});else localStorage.setItem('mergecrew-theme',value);setTheme(value);};
+$('#theme').onchange=()=>{const value=$('#theme').value;if(api)saveUi({theme:value});else localStorage.setItem('mergecrew-theme',value);setTheme(value);};
 preference.addEventListener('change',()=>setTheme($('#theme').value));
-if(api){$('#local').hidden=false;$('#local').onclick=()=>send('startLocal');}
+if(api){$('#local').hidden=false;$('#local').onclick=$('#connect-runner').onclick=()=>send('startLocal');if(document.body.dataset.view!=='workspace'){$('#full-view').hidden=false;$('#full-view').onclick=()=>send('openWorkspace');}}
 else{$('#token').hidden=false;$('#token').onclick=()=>{const t=window.prompt('Runner access token (leave empty for local mode).');if(t!==null){if(t)sessionStorage.setItem('mergecrew-token',t);else sessionStorage.removeItem('mergecrew-token');poll();}};}
 window.addEventListener('message',e=>{if(api)receive(e.data);});
 render();poll();setInterval(()=>{if(!document.hidden)poll();},1200);
