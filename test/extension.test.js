@@ -8,7 +8,7 @@ const path=require('node:path');
 const {createRunner}=require('../src/server');
 test('VS Code bridge registers and sends a task to the runner',async t=>{
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mergecrew-bridge-'));
-  const {server}=createRunner({file:path.join(dir,'board.json')});
+  const {server}=createRunner({file:path.join(dir,'board.json'),provider:async()=>({summary:'Integration summary',files:[],fileCount:0,patch:''})});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true});});
   const endpoint='http://127.0.0.1:'+server.address().port;
@@ -22,6 +22,6 @@ test('VS Code bridge registers and sends a task to the runner',async t=>{
   const output=[];let callback;const webview={onDidReceiveMessage:fn=>{callback=fn;},postMessage:async msg=>output.push(msg)};
   provider.resolveWebviewView({webview});
   assert.match(webview.html,/Add an agent/);assert.ok(webview.options.enableScripts);
-  await callback({action:'add',payload:{name:'Bridge check',task:'Exercise the real HTTP endpoint.'}});
-  assert.equal(output.at(-1).board.agents[0].name,'Bridge check');
+  await callback({action:'add',payload:{task:'Exercise the real HTTP endpoint.'}});
+  assert.equal(output.at(-1).board.agents[0].task,'Exercise the real HTTP endpoint.');
 });

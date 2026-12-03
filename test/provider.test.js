@@ -1,0 +1,34 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const http=require('node:http');
+const {execFileSync}=require('node:child_process');
+const {chatProvider}=require('../src/provider');
+test('model response creates only its explicitly assigned file and never changes source',async t=>{
+  const d=fs.mkdtempSync(path.join(os.tmpdir(),'mergecrew-provider-'));
+  t.after(()=>fs.rmSync(d,{recursive:true,force:true}));
+  const repo=path.join(d,'sample');fs.mkdirSync(repo);
+  const git=(...args)=>execFileSync('git',['-C',repo,...args],{stdio:'ignore'});
+  git('init','-q');fs.writeFileSync(path.join(repo,'seed.txt'),'committed\n');git('add','seed.txt');
+  git('-c','user.email=test@example.invalid','-c','user.name=Test','commit','-qm','fixture');
+  fs.writeFileSync(path.join(repo,'untracked.txt'),'not shared');
+  let sent='';
+  const endpoint=http.createServer(async(req,res)=>{
+    for await(const chunk of req)sent+=chunk;
+    res.writeHead(200,{'content-type':'application/json'});
+    res.end(JSON.stringify({choices:[{message:{content:'module.exports = (a,b) => a+b;'},finish_reason:'stop'}]}));
+  });
+  await new Promise(r=>endpoint.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>endpoint.close(r)));
+  const workspaceRoot=path.join(d,'checkouts'),model='fixture-model';
+  const provider=chatProvider({repository:repo,workspaceRoot,endpoint:'http://127.0.0.1:'+endpoint.address().port+'/v1/chat/completions',model});
+  const ms=[];
+  const result=await provider({agent:{ordinal:1,task:'Implement addition.',targetFile:'src/add.js'},signal:new AbortController().signal,milestone:(p,n)=>ms.push(n),comments:()=>[],delivered:()=>{}});
+  assert.match(sent,/Implement addition/);assert.doesNotMatch(sent,/not shared/);
+  assert.deepEqual(ms,[20,40,60,80]);
+  assert.match(result.patch,/module.exports/);assert.deepEqual(result.files,['src/add.js']);
+  assert.equal(fs.existsSync(path.join(repo,'src')),false);
+  assert.equal(fs.existsSync(path.join(workspaceRoot,result.workspace,'untracked.txt')),false);
+});

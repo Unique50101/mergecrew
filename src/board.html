@@ -3,18 +3,23 @@
 <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
 <title>MergeCrew Agent Board</title>
 <style nonce="{{NONCE}}">
-:root{color-scheme:dark}body{margin:0;padding:16px;background:var(--vscode-sideBar-background,#15181e);color:var(--vscode-foreground,#e6e9f1);font:14px system-ui}h1{margin:0;font-size:23px}h2{font-size:15px}header,main{max-width:980px;margin:auto}a{color:inherit}p{line-height:1.45}label{display:block;margin:.55em 0}.mode{background:#34314b;color:#e6ddff;padding:6px 9px;display:inline-block;border-radius:6px}.controls,.card,details{border:1px solid #71798b66;border-radius:8px;padding:10px;margin:10px 0}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}input,select,button,textarea{font:inherit;color:inherit;background:var(--vscode-input-background,#252933);border:1px solid #8b96a4;border-radius:4px;padding:6px;max-width:100%;box-sizing:border-box}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #75beff}.primary{background:#2465a0;color:white;border-color:#6aaff5}input[name=name],textarea{width:100%}textarea{resize:vertical}.title{font-weight:700;overflow-wrap:anywhere}.dot{border-radius:10px;width:10px;height:10px;display:inline-block;margin-right:6px;background:currentColor}progress{width:100%;height:10px;accent-color:#75beff}small{color:var(--vscode-descriptionForeground,#bfc5d2)}#status{overflow-wrap:anywhere}#summary{display:block;margin:8px 0}.card p,.card li{overflow-wrap:anywhere}.card ol{padding-left:22px}.card form{margin:9px 0}.card form input{flex:1;min-width:75px}.danger{color:var(--vscode-errorForeground,#ffb4b4)}.filters{margin-top:10px}pre{white-space:pre-wrap}
+:root{color-scheme:dark}body{margin:0;padding:16px;background:var(--vscode-sideBar-background,#15181e);color:var(--vscode-foreground,#e6e9f1);font:14px system-ui}h1{margin:0;font-size:23px}h2{font-size:15px}header,main{max-width:980px;margin:auto}a{color:inherit}p{line-height:1.45}label{display:block;margin:.55em 0}label[hidden]{display:none}.mode{background:#34314b;color:#e6ddff;padding:6px 9px;display:inline-block;border-radius:6px}.controls,.card,details{border:1px solid #71798b66;border-radius:8px;padding:10px;margin:10px 0}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}input,select,button,textarea{font:inherit;color:inherit;background:var(--vscode-input-background,#252933);border:1px solid #8b96a4;border-radius:4px;padding:6px;max-width:100%;box-sizing:border-box}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #75beff}.primary{background:#2465a0;color:white;border-color:#6aaff5}input[name=name],textarea{width:100%}textarea{resize:vertical}.title{font-weight:700;overflow-wrap:anywhere}.dot{border-radius:10px;width:10px;height:10px;display:inline-block;margin-right:6px;background:currentColor}progress{width:100%;height:10px;accent-color:#75beff}small{color:var(--vscode-descriptionForeground,#bfc5d2)}#status{overflow-wrap:anywhere}#summary{display:block;margin:8px 0}.card p,.card li{overflow-wrap:anywhere}.card ol{padding-left:22px}.card form{margin:9px 0}.card form input{flex:1;min-width:75px}.danger{color:var(--vscode-errorForeground,#ffb4b4)}.filters{margin-top:10px}pre{white-space:pre-wrap}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;align-items:start}.card{margin:4px 0}.task-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.card details{padding:6px}.card ol{margin-bottom:0}.patch{max-height:300px;overflow:auto;background:#11151e;color:#e8eef8;padding:8px;border-radius:5px}
 </style></head><body>
-<header><h1>MergeCrew</h1><p class="mode">Simulation • no AI calls or code changes</p><p id="status" role="status">Connecting to runner…</p><output id="summary"></output></header>
+<header><h1>MergeCrew</h1><p class="mode" id="mode">Live coding agents</p><p id="status" role="status">Connecting to runner…</p><output id="summary"></output></header>
 <main>
 <form id="add" class="controls">
-  <h2>Add an agent</h2><label>Name <input name="name" required maxlength="80" placeholder="e.g. CSV tests"></label>
+  <h2>Add an agent</h2>
   <label>Task <textarea name="task" required maxlength="4000" rows="2" placeholder="What should this agent do?"></textarea></label>
+  <label id="target" hidden>Target file <input name="targetFile" maxlength="220" placeholder="e.g. src/feature.js"></label>
   <label>Start after <select name="dependency"><option value="">No dependency</option></select></label>
   <button class="primary">Add agent</button>
 </form>
-<div class="row"><button id="demo5">Add 5 demo agents</button><button id="demo100">Add 100 demo agents</button><button id="token" hidden>Runner token</button></div>
-<label class="filters">Filter <select id="filter"><option value="all">All agents</option><option value="active">Running</option><option value="queued">Queued / waiting</option><option value="done">Completed</option><option value="cancelled">Cancelled</option></select></label>
+<details id="batch-panel"><summary>Queue multiple agents</summary>
+<form id="batch"><label>Tasks, one per line <textarea name="tasks" required rows="4" maxlength="490000"></textarea></label>
+<p><small id="batch-format">Enter one task per line, up to 100 available slots.</small></p>
+<button class="primary">Queue batch</button></form></details>
+<div class="row"><button id="local" hidden>Start local runner</button><button id="token" hidden>Runner token</button></div>
+<label class="filters">Filter <select id="filter"><option value="all">All agents</option><option value="active">Running</option><option value="queued">Queued / waiting</option><option value="done">Completed</option><option value="failed">Failed / interrupted</option><option value="cancelled">Cancelled</option></select></label>
 <section id="cards" aria-label="Agents"></section>
 </main>
 <script nonce="{{NONCE}}">
@@ -23,46 +28,63 @@ const $=s=>document.querySelector(s);
 const api=typeof acquireVsCodeApi==='function'?acquireVsCodeApi():null;
 const send=async (action,payload={})=>{
   if(api){api.postMessage({action,payload});return;}
-  const routes={snapshot:['GET','/board'],add:['POST','/agents'],demo:['POST','/demo'],comment:['POST','/agents/'+payload.id+'/comment'],cancel:['POST','/agents/'+payload.id+'/cancel']};
+  const routes={snapshot:['GET','/board'],add:['POST','/agents'],batch:['POST','/agents/batch'],result:['GET','/agents/'+payload.id+'/result'],comment:['POST','/agents/'+payload.id+'/comment'],cancel:['POST','/agents/'+payload.id+'/cancel']};
   const [method,url]=routes[action];
   try{
     const auth=sessionStorage.getItem('mergecrew-token');const headers=auth?{Authorization:'Bearer '+auth}:{};
     if(method==='POST')headers['content-type']='application/json';
     const r=await fetch(url,{method,headers,body:method==='POST'?JSON.stringify(payload):undefined});
     const data=await r.json();if(!r.ok)throw Error(data.error);
-    if(action==='snapshot')receive({board:data});else await send('snapshot');
+    if(action==='snapshot')receive({board:data});else if(action==='result')receive({result:data,id:payload.id});else await send('snapshot');
   }catch(e){receive({error:e.message});}
 };
 function input(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-let current,revision,noticedAt=0,lastError='';
+let current,revision,noticedAt=0,lastError=''; const results=new Map();
 function receive(msg){
+  if(msg.result){results.set(msg.id,msg.result);render();return;}
   if(msg.error){$('#status').textContent=msg.error;$('#status').className='danger';noticedAt=Date.now();lastError=msg.error;return;}
   if(!msg.board)return;
   if(!lastError||Date.now()-noticedAt>2800){$('#status').textContent='Runner connected · '+msg.board.maxActive+' worker slots';$('#status').className='';lastError='';}
-  current=msg.board;if(revision!==current.revision||$('#summary').textContent===''){revision=current.revision;render();}
+  if(msg.board.mode!=='live'){receive({error:'This extension needs a live MergeCrew runner (0.2 or later).'});return;}
+  current=msg.board;$('#target').hidden=!current.requiresTarget;$('#target input').required=!!current.requiresTarget;$('#batch-format').textContent=current.requiresTarget?'Use target/file.js | Task instructions, one per line.':'Use one task per line.';$('#mode').textContent='Live · '+current.provider+' · '+current.project;if(revision!==current.revision||$('#summary').textContent===''){revision=current.revision;render();}
 }
 function render(){
   if(!current)return;
   const s=current.summary;
-  $('#summary').textContent=s.total+' agents · '+s.running+' running · '+s.queued+' queued · '+s.completed+' completed · '+s.cancelled+' cancelled';
+  $('#summary').textContent=s.total+' agents · '+s.running+' running · '+s.queued+' queued · '+s.completed+' completed · '+s.failed+' failed · '+s.cancelled+' cancelled';
   const dependency=$('#add [name=dependency]'),prev=dependency.value;
-  dependency.replaceChildren(new Option('No dependency',''),...current.agents.map(a=>new Option(a.name,a.id)));
+  dependency.replaceChildren(new Option('No dependency',''),...current.agents.map(a=>new Option('Agent '+a.ordinal,a.id)));
   dependency.value=prev;
   const editing=new Map([...document.querySelectorAll('.comment')].map(e=>[e.dataset.id,e.value]));
   const active=document.activeElement?.dataset?.id;
   const pos=active?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
   const opened=new Set([...document.querySelectorAll('details[open]')].map(e=>e.dataset.id));
   const f=$('#filter').value;
-  const list=current.agents.filter(a=>f==='all'||f===a.phase||(f==='active'&&['preparing','working','checking'].includes(a.phase)));
+  const list=current.agents.filter(a=>f==='all'||f===a.phase||(f==='failed'&&a.phase==='interrupted')||(f==='active'&&['preparing','workspace','working','collecting','cancelling'].includes(a.phase)));
   const nodes=list.map(a=>{
     const card=input('article',undefined,'card'),name=input('div',undefined,'title'),dot=input('span',undefined,'dot');
-    dot.style.color=a.color; name.append(dot,document.createTextNode('#'+a.ordinal+' · '+a.name));
-    const bar=input('progress');bar.max=100;bar.value=a.progress;bar.setAttribute('aria-label','Simulated progress for '+a.name);
-    card.append(name,input('p',a.task),input('small',a.status+' · '+a.progress+'%'),bar);
-    if(a.result)card.append(input('p',a.result));
-    if(!['done','cancelled','failed'].includes(a.phase)){
+    dot.style.color=a.color;card.style.borderLeft='4px solid '+a.color;name.style.color=a.color;name.append(dot,document.createTextNode('Agent '+a.ordinal));
+    const bar=input('progress');bar.max=100;bar.value=a.progress;bar.style.accentColor=a.color;bar.setAttribute('aria-label','Milestone progress for agent '+a.ordinal);
+    const taskText=input('p',a.task,'task-text');taskText.title=a.task;card.append(name,taskText,input('small',a.status+' · '+a.progress+'%'),bar);
+    if(a.error)card.append(input('p',a.error,'danger'));
+    if(a.result){
+      card.append(input('h2','Completed work'),input('p',a.result.summary));
+      card.append(input('small',a.result.fileCount+' changed file(s) · base '+a.result.base?.slice(0,8)));
+      if(a.result.files.length){
+        const files=input('ul');for(const file of a.result.files)files.append(input('li',file));card.append(files);
+      }
+      if(a.result.notice)card.append(input('p',a.result.notice));
+      if(a.result.hasPatch){
+        if(results.has(a.id)){
+          const code=input('pre',results.get(a.id).patch,'patch');card.append(code);
+        }else{
+          const diff=input('button','View diff');diff.onclick=()=>send('result',{id:a.id});card.append(diff);
+        }
+      }
+    }
+    if(!['done','cancelled','failed','interrupted','cancelling'].includes(a.phase)){
       const form=input('form',undefined,'row'),comment=input('input');
-      comment.type='text';comment.maxLength=2000;comment.required=true;comment.placeholder='Comment to agent';comment.setAttribute('aria-label','Comment to '+a.name);
+      comment.type='text';comment.maxLength=2000;comment.required=true;comment.placeholder='Comment to agent';comment.setAttribute('aria-label','Comment to agent '+a.ordinal);
       comment.className='comment';comment.dataset.id=a.id;comment.value=editing.get(a.id)||'';
       const button=input('button','Send');
       form.onsubmit=e=>{e.preventDefault();const text=comment.value;comment.value='';send('comment',{id:a.id,text});};
@@ -79,10 +101,22 @@ function render(){
   if(active){const restored=[...document.querySelectorAll('.comment')].find(x=>x.dataset.id===active);if(restored){restored.focus({preventScroll:true});restored.setSelectionRange(...pos);}}
 }
 window.addEventListener('message',e=>{if(api)receive(e.data);});
-$('#add').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const dependency=f.get('dependency');send('add',{name:f.get('name'),task:f.get('task'),dependencies:dependency?[dependency]:[]});e.target.reset();};
+$('#add').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const dependency=f.get('dependency');send('add',{task:f.get('task'),targetFile:f.get('targetFile'),dependencies:dependency?[dependency]:[]});e.target.reset();};
+$('#batch').onsubmit=e=>{
+  e.preventDefault();if(!current)return;
+  const lines=new FormData(e.target).get('tasks').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const tasks=[];
+  for(const line of lines){
+    if(current.requiresTarget){
+      const sep=line.indexOf('|');
+      if(sep<1){receive({error:'Use target/file.js | Task instructions on every line.'});return;}
+      tasks.push({targetFile:line.slice(0,sep).trim(),task:line.slice(sep+1).trim()});
+    }else tasks.push({task:line});
+  }
+  send('batch',{tasks});
+};
 $('#filter').onchange=render;
-$('#demo5').onclick=()=>send('demo',{count:5});
-$('#demo100').onclick=()=>send('demo',{count:100});
+if(api){$('#local').hidden=false;$('#local').onclick=()=>send('startLocal');}
 if(!api){const button=$('#token');button.hidden=false;button.onclick=()=>{const t=window.prompt('Runner access token (leave empty for local mode).');if(t!==null){if(t)sessionStorage.setItem('mergecrew-token',t);else sessionStorage.removeItem('mergecrew-token');send('snapshot');}};}
 send('snapshot');setInterval(()=>{if(!document.hidden)send('snapshot');},1200);
 </script>

@@ -1,31 +1,80 @@
 # MergeCrew
 
-MergeCrew is an early UniqueOSS prototype for managing a crew of coding agents from VS Code and a browser.
+<img src="assets/mergecrew.png" alt="MergeCrew logo: three agent nodes merging into a checked result" width="120">
 
-**This release uses simulated agents only.** It validates the queue and the interface. No model is called; the runner does not read, edit, test, merge, or upload repository code. No paid service or API key is needed for the demo.
+Run real coding agents from a numbered dashboard in **VS Code** or a browser. Add tasks as you work, send comments, watch milestone progress, and review what each agent changed without touching the original checkout.
 
-## Run the preview
+## Install and run
 
-1. Install Node.js 20 or later and VS Code 1.90 or later.
-2. Extract the source ZIP. In the `mergecrew` folder, run `npm start`. Leave the terminal running.
-3. Open http://127.0.0.1:8787 for the browser board. For VS Code, install the included VSIX using **Extensions: Install from VSIX…**, then open **MergeCrew: Open Agent Board** from the Command Palette.
-4. Choose **Add 5 demo agents** or **Add 100 demo agents**. Add a custom agent to the queue, choose a dependency if needed, and post a comment on a running or queued task.
-5. Close and reopen the board. While the runner remains active, it keeps processing the queue. Restarting this single runner against the same state file reloads saved simulation tasks and comments.
+1. Install **Node.js 20+**, **Git**, and the **Codex CLI** on the computer that will run agents. Sign into Codex on that computer.
+2. Install the [MergeCrew v0.2.1 VSIX](dist/MergeCrew-0.2.1.vsix) using **Extensions: Install from VSIX…** in VS Code 1.90 or later.
+3. Open a trusted Git project with at least one commit. Open **MergeCrew: Open Agent Board**, then click **Start local runner** and confirm.
+4. Enter a task. The board assigns **Agent 1** through **Agent 100** and gives each card a color. Optionally choose an earlier agent to wait for, or use **Queue multiple agents** to add up to 100 from a list. Click **View diff** after completion to review the patch.
 
-The default worker cap is **5**, distinct from the number of agents on the board. Set `MERGECREW_MAX_ACTIVE` to a number from 1 to 100 when starting the runner to change the simulated concurrency. The prototype stores up to 500 tasks in a board. It uses one process and a JSON file, not a production database or a distributed queue.
+The local button uses Codex. To use another provider, launch the standalone runner and connect the same VS Code board to it. The browser dashboard is at http://127.0.0.1:8787 when the runner is local.
 
-## Settings and remote testing
+## Run a separate cloud or local runner
 
-- `MERGECREW_STATE`: persistent state file path (default: `.mergecrew/board.json`)
-- `MERGECREW_HOST`: bind address (default: `127.0.0.1`)
-- `PORT`: HTTP port (default: `8787`)
-- `MERGECREW_TOKEN`: require a bearer token for the board API. Mandatory when binding beyond loopback.
-- VS Code **MergeCrew: Runner Url**: local URL or HTTPS reverse proxy URL. Use **MergeCrew: Set Runner Token** to store a token in VS Code SecretStorage. On the standalone browser board, the token is kept in that tab's session storage.
+Open an authorized, committed repository. The runner is independent of VS Code when started as a separate process:
 
-This runner can run on an always-on machine independent of VS Code. For a remote smoke test, put it behind HTTPS with a private network or other access controls, keep a persistent volume, and run only one process per state file. Don't expose plain HTTP or use it for private code. A production deployment needs proper account authentication, storage, logs and a secure way to run real agents. This extension needs a Node-based VS Code extension host (desktop, Codespaces or code-server); vscode.dev without a remote extension host isn't supported.
+```bash
+MERGECREW_REPO=/absolute/path/to/project npm start
+```
 
-## Verify
+On Windows PowerShell use `$env:MERGECREW_REPO = 'C:\path\to\project'` followed by `npm start`.
 
-`npm test` covers a 100-task simulated run with a concurrency limit of 12, dependencies and cancellation, persistence, comments, the runner API, and the VS Code extension-to-runner bridge. GitHub Actions can run these checks after the repository is published.
+- **Codex CLI** (default): works in the isolated checkout under the CLI's workspace-write sandbox. It can edit multiple files. Codex must support noninteractive JSON output. The runner keeps each checkout and displays an agent summary, changed files, and a patch preview.
+- **OpenAI-compatible Chat Completions endpoint**: set `MERGECREW_MODEL_ENDPOINT` to the complete endpoint (for example http://127.0.0.1:8080/v1/chat/completions), `MERGECREW_MODEL` to its model ID, and optionally set `MERGECREW_MODEL_KEY` on the runner. Give each task one relative target file. This adapter sends the task, user comments and that file's contents to the configured model, writes the returned text only to the target in a separate checkout, and never executes the generated code. Use only a provider authorized for the code you send. Compatibility with one endpoint does not guarantee compatibility with every provider.
 
-See [BUILD-PROMPT.md](BUILD-PROMPT.md) for the next milestone: real agent execution, reviewed Git integration, and resilient cloud operation. No production capacity or real agent speed claim is made by this preview.
+Use **MergeCrew: Runner Url** to connect VS Code to a separate runner and **MergeCrew: Set Runner Token** to store a token in VS Code SecretStorage. For remote use, use an always-on machine, a private network or access controls, HTTPS, and persistent storage. Closing VS Code doesn't stop a separately hosted runner; sleeping or shutting down its host does.
+
+| Runner setting | Purpose |
+| --- | --- |
+| `MERGECREW_REPO` | Authorized, committed Git project |
+| `MERGECREW_MAX_ACTIVE` | 1–100 active worker slots; defaults to 3 |
+| `MERGECREW_STATE` | State file, default `.mergecrew/live-v2.json`; start a new file for a fresh board |
+| `MERGECREW_WORKSPACES` | Root for separate checkouts; defaults to `workspaces` next to state |
+| `MERGECREW_TIMEOUT_MS` | Per-task deadline; defaults to 10 minutes |
+| `MERGECREW_HOST`, `PORT` | Default `127.0.0.1:8787`; non-loopback requires a strong token |
+| `MERGECREW_TOKEN` | Runner access token; 24+ characters when binding beyond loopback |
+| `MERGECREW_CODEX`, `MERGECREW_CODEX_MODEL` | Optional Codex executable and model overrides |
+
+## How progress works
+
+- **0%** queued; **20%** separate Git checkout ready; **40%** provider started or accepted the request; **60%** tool work or generated content received; **80%** collecting the result; **100%** agent finished and the review result is available. These are observed milestones, not ETAs. 100% does not mean the changes were merged or tests passed.
+- Browser and editor can reconnect to saved board state. In-flight jobs are marked interrupted if the runner restarts. Comments queued while an agent is running are picked up on a follow-up turn (up to three turns per task). The board flags comments that weren't sent.
+- The runner only clones committed content. Agents see the committed snapshot, not uncommitted edits or earlier agents' unreconciled diffs. Dependencies order tasks but don't integrate changes. There is no automatic merge, push or cloud deployment.
+- The **100-agent board** and scheduler are capacity limits. Concurrent model throughput depends on the provider, cost and host resources. Start small. All users of a runner token can see that board's tasks and outputs.
+
+## Tests
+
+`npm test` exercises queue numbering and concurrency, dependencies, cancellation, comment delivery, API access, the VS Code bridge, and the compatible provider's isolated Git output path. Fixture-backed tests verify scheduler behavior at 100 tasks without making 100 paid inference calls. Recordings of live inference are identified separately below.
+
+## Live walkthrough
+
+Three real agents used **Qwen2.5-Coder-0.5B-Instruct** through a local llama.cpp endpoint to build separate parts of the [CSV sample](docs/sample/README.md). Two workers were available; the third waited for Agent 1. The generated edits were reviewed, combined in a disposable checkout, and passed three sample tests. Reproduce the check with `node --test docs/sample/verified/csv.test.js`.
+
+[Watch the screen recording (MP4)](docs/media/live-coding-agents.mp4)
+
+**During the run:** numbered agents, colored milestone bars, and waiting tasks.
+
+![Live MergeCrew board while the sample agents are running](docs/media/live-agents-running.png)
+
+**After the run:** what each agent completed and the actual Git diff.
+
+![Three completed agents and a generated diff](docs/media/live-agents-completed.png)
+
+**In VS Code:** the installed MergeCrew extension connected to the same live runner.
+
+![MergeCrew Agent Board inside cloud VS Code](docs/media/mergecrew-in-vscode.png)
+
+
+## Live 100-agent check
+
+**100 tasks finished and 100 outputs matched the expected JSON in 29.2 seconds**, using Qwen2.5-Coder-0.5B-Instruct on a local llama.cpp endpoint with **4 active workers**. Every agent wrote a separate file in its own checkout. These were small, controlled tasks for validating the queue and isolation, not a benchmark for 100 concurrent agents or a large production build.
+
+[Read the test report](docs/media/live-100-results.json) · [Reproduce the opt-in test](test/live_100.py)
+
+![100 agents queued with four running in the live board](docs/media/live-100-queue.png)
+
+![All 100 live-agent tasks complete](docs/media/live-100-finished.png)

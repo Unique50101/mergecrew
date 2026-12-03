@@ -1,5 +1,7 @@
 'use strict';
 const vscode=require('vscode');
+const path=require('node:path');
+const {createHash}=require('node:crypto');
 const {makePage}=require('./page');
 function activate(context){
   const provider={
@@ -8,11 +10,12 @@ function activate(context){
       view.webview.html=makePage().html;
       view.webview.onDidReceiveMessage(async ({action,payload={}})=>{
         try{
+          if(action==='startLocal'){await vscode.commands.executeCommand('mergecrew.startLocal');return;}
           const target=new URL(vscode.workspace.getConfiguration('mergecrew').get('runnerUrl'));
           const local=['localhost','127.0.0.1','[::1]'].includes(target.hostname);
           if(target.username||target.password||(!local&&target.protocol!=='https:')||!['http:','https:'].includes(target.protocol))throw Error('Use a loopback URL or HTTPS for the runner.');
           const id=typeof payload.id==='string'&&/^[a-f0-9-]{36}$/.test(payload.id)?payload.id:'invalid';
-          const routes={snapshot:['GET','/board'],add:['POST','/agents'],demo:['POST','/demo'],comment:['POST','/agents/'+id+'/comment'],cancel:['POST','/agents/'+id+'/cancel']};
+          const routes={snapshot:['GET','/board'],add:['POST','/agents'],batch:['POST','/agents/batch'],result:['GET','/agents/'+id+'/result'],comment:['POST','/agents/'+id+'/comment'],cancel:['POST','/agents/'+id+'/cancel']};
           if(!Object.hasOwn(routes,action))return;
           const token=await context.secrets.get('mergecrew.runnerToken.'+target.origin);
           const [method,route]=routes[action];const request=async (m,p)=>{
@@ -23,10 +26,11 @@ function activate(context){
             return json;
           };
           const result=await request(method,route);
-          const board=action==='snapshot'||action==='demo'?result:await request('GET','/board');
+          if(action==='result'){await view.webview.postMessage({result,id});return;}
+          const board=action==='snapshot'?result:await request('GET','/board');
           await view.webview.postMessage({board});
         }catch(e){
-          await view.webview.postMessage({error:e.message==='fetch failed'?'Runner not reachable. Start npm start in the source folder, or set MergeCrew: Runner Url.':e.message});
+          await view.webview.postMessage({error:e.message==='fetch failed'?'Runner not reachable. Use Start Local Runner or configure a remote HTTPS runner.':e.message});
         }
       });
     }
@@ -39,6 +43,21 @@ function activate(context){
     if(token===undefined)return;
     if(token)await context.secrets.store('mergecrew.runnerToken.'+origin,token);
     else await context.secrets.delete('mergecrew.runnerToken.'+origin);
+  }));
+  context.subscriptions.push(vscode.commands.registerCommand('mergecrew.startLocal',async ()=>{
+    if(!vscode.workspace.isTrusted){await vscode.window.showErrorMessage('Trust the Git workspace before starting live coding agents.');return;}
+    const folders=vscode.workspace.workspaceFolders||[];
+    const folder=folders.length===1?folders[0]:folders.length>1?await vscode.window.showWorkspaceFolderPick():null;
+    if(!folder||folder.uri.scheme!=='file'&&folder.uri.scheme!=='vscode-remote'){await vscode.window.showErrorMessage('Open the authorized Git project first.');return;}
+    const choice=await vscode.window.showWarningMessage('Start live Codex on committed files in '+folder.name+'? Tasks you submit may use your provider quota. Edits stay in separate checkouts.',{modal:true},'Start');
+    if(choice!=='Start')return;
+    const key=createHash('sha256').update(folder.uri.fsPath).digest('hex').slice(0,16);
+    const state=path.join(context.globalStorageUri.fsPath,key,'live-v2.json');
+    const env={MERGECREW_REPO:folder.uri.fsPath,MERGECREW_STATE:state,MERGECREW_HOST:'127.0.0.1',MERGECREW_MAX_ACTIVE:'3',PORT:'8787'};
+    const exec=new vscode.ProcessExecution('node',[path.join(context.extensionPath,'src','server.js')],{cwd:folder.uri.fsPath,env});
+    const task=new vscode.Task({type:'mergecrew'},folder,'Live Runner','MergeCrew',exec,[]);
+    task.presentationOptions={reveal:vscode.TaskRevealKind.Always};
+    await vscode.tasks.executeTask(task);
   }));
 }
 module.exports={activate,deactivate(){}};

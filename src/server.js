@@ -1,15 +1,16 @@
 'use strict';
 const http=require('node:http');
 const path=require('node:path');
+const fs=require('node:fs');
+const {execFileSync}=require('node:child_process');
 const {Board}=require('./store');
 const {makePage}=require('./page');
-function createRunner({file=path.resolve('.mergecrew/board.json'),max=5,stepMs=1200,token=''}={}) {
-  if(!Number.isInteger(max)||max<1||max>100)throw Error('MERGECREW_MAX_ACTIVE must be 1–100.');
-  if(!Number.isInteger(stepMs)||stepMs<1)throw Error('stepMs must be positive.');
-  const board=new Board(file,{max,stepMs});
+const {codexProvider,chatProvider}=require('./provider');
+function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget,project='',taskTimeout=600000}){
+  const board=new Board(file,{max,provider,providerLabel,requiresTarget,project,taskTimeout});
   const toJSON=(res,code,payload)=>{res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(payload));};
   const server=http.createServer(async(req,res)=>{
-    try {
+    try{
       const host=req.headers.host||'';
       if(!token&&!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host))return toJSON(res,403,{error:'Use the loopback runner address.'});
       if(req.headers.origin){
@@ -25,32 +26,53 @@ function createRunner({file=path.resolve('.mergecrew/board.json'),max=5,stepMs=1
       }
       if(token&&req.headers.authorization!=='Bearer '+token)return toJSON(res,401,{error:'Runner token required.'});
       if(req.method==='GET'&&url.pathname==='/board')return toJSON(res,200,board.snapshot());
+      const m=url.pathname.match(/^\/agents\/([a-f0-9-]{36})\/(comment|cancel|result)$/);
+      if(req.method==='GET'&&m?.[2]==='result'){
+        const result=board.get(m[1]).result;
+        return result?toJSON(res,200,result):toJSON(res,404,{error:'No completed result yet.'});
+      }
       if(req.method!=='POST')return toJSON(res,404,{error:'Route not found.'});
       if(req.headers['content-type']!=='application/json')return toJSON(res,415,{error:'JSON requests only.'});
-      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>18000)return toJSON(res,413,{error:'Request too large.'});}
-      const body=JSON.parse(raw); if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Expected a JSON object.');
-      if(url.pathname==='/agents')return toJSON(res,201,board.add(body));
-      if(url.pathname==='/demo'){board.seed(body.count);return toJSON(res,201,board.snapshot());}
-      const m=url.pathname.match(/^\/agents\/([a-f0-9-]{36})\/(comment|cancel)$/);
-      if(!m)return toJSON(res,404,{error:'Route not found.'});
-      if(m[2]==='comment')board.comment(m[1],body.text); else board.cancel(m[1]);
+      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>500000)return toJSON(res,413,{error:'Request too large.'});}
+      const body=JSON.parse(raw);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Expected a JSON object.');
+      if(url.pathname==='/agents/batch'){
+        const agents=board.addMany(body.tasks);board.pump();return toJSON(res,201,{agents});
+      }
+      if(url.pathname==='/agents'){
+        const a=board.add(body);board.pump();return toJSON(res,201,a);
+      }
+      if(!m||m[2]==='result')return toJSON(res,404,{error:'Route not found.'});
+      if(m[2]==='comment')board.comment(m[1],body.text);else board.cancel(m[1]);
       return toJSON(res,200,board.get(m[1]));
     }catch(e){if(!res.headersSent)toJSON(res,400,{error:e instanceof SyntaxError?'Invalid JSON.':e.message});}
   });
-  let timer;
-  server.requestTimeout=10000;
-  server.headersTimeout=5000;
-  server.on('listening',()=>{timer=setInterval(()=>board.tick(),Math.min(500,stepMs));timer.unref();});
-  server.on('close',()=>clearInterval(timer));
+  server.requestTimeout=10000;server.headersTimeout=5000;
+  server.once('listening',()=>board.pump());server.once('close',()=>board.stop());
   return {server,board};
 }
 if(require.main===module){
-  const max=Number(process.env.MERGECREW_MAX_ACTIVE||5);
-  const port=Number(process.env.PORT||8787);
-  const token=process.env.MERGECREW_TOKEN||'';
-  const host=process.env.MERGECREW_HOST||'127.0.0.1';
-  if(!['127.0.0.1','::1','localhost'].includes(host)&&!token)throw Error('MERGECREW_TOKEN required on non-loopback hosts; serve through HTTPS.');
-  const file=path.resolve(process.env.MERGECREW_STATE||'.mergecrew/board.json');
-  createRunner({file,max,token}).server.listen(port,host,()=>console.log('MergeCrew simulation listening on '+host+':'+port));
+  try{
+    const root=process.env.MERGECREW_REPO;
+    if(!root)throw Error('Set MERGECREW_REPO to an authorized Git repository with a commit.');
+    const repository=fs.realpathSync(root);
+    execFileSync('git',['rev-parse','--verify','HEAD'],{cwd:repository,stdio:'ignore',timeout:10000,windowsHide:true});
+    const projectRoot=fs.realpathSync(execFileSync('git',['rev-parse','--show-toplevel'],{cwd:repository,encoding:'utf8',timeout:10000,windowsHide:true}).trim());
+    const max=Number(process.env.MERGECREW_MAX_ACTIVE||3);
+    const port=Number(process.env.PORT||8787);
+    const taskTimeout=Number(process.env.MERGECREW_TIMEOUT_MS||600000);
+    if(!Number.isInteger(taskTimeout)||taskTimeout<1000||taskTimeout>3600000)throw Error('MERGECREW_TIMEOUT_MS must be 1000–3600000.');
+    const host=process.env.MERGECREW_HOST||'127.0.0.1';
+    const token=process.env.MERGECREW_TOKEN||'';
+    if(!['127.0.0.1','::1','localhost'].includes(host)&&token.length<24)throw Error('For remote hosts, configure a strong MERGECREW_TOKEN and HTTPS.');
+    const file=path.resolve(process.env.MERGECREW_STATE||'.mergecrew/live-v2.json');
+    const workspaceRoot=path.resolve(process.env.MERGECREW_WORKSPACES||path.join(path.dirname(file),'workspaces'));
+    const endpoint=process.env.MERGECREW_MODEL_ENDPOINT;
+    const provider=endpoint?chatProvider({repository:projectRoot,workspaceRoot,endpoint,apiKey:process.env.MERGECREW_MODEL_KEY,model:process.env.MERGECREW_MODEL}):
+      codexProvider({repository:projectRoot,workspaceRoot,command:process.env.MERGECREW_CODEX||'codex',model:process.env.MERGECREW_CODEX_MODEL});
+    const runner=createRunner({file,max,token,project:projectRoot,taskTimeout,provider,providerLabel:endpoint?process.env.MERGECREW_MODEL:'Codex CLI',requiresTarget:!!endpoint});
+    const shutdown=()=>{runner.board.stop();runner.server.close();};
+    process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
+    runner.server.listen(port,host,()=>console.log('MergeCrew live runner listening on '+host+':'+port));
+  }catch(e){console.error('MergeCrew: '+e.message);process.exitCode=1;}
 }
 module.exports={createRunner};

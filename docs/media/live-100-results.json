@@ -1,0 +1,14 @@
+{
+  "provider": "Qwen2.5-Coder-0.5B-Instruct",
+  "configured_concurrency": 4,
+  "peak_active_observed": 4,
+  "elapsed_seconds": 29.2,
+  "total": 100,
+  "running": 0,
+  "queued": 0,
+  "completed": 100,
+  "failed": 0,
+  "cancelled": 0,
+  "verified_outputs": 100,
+  "invalid_outputs": []
+}

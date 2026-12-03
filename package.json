@@ -1,8 +1,8 @@
 {
   "name": "mergecrew",
   "displayName": "MergeCrew",
-  "description": "Track and steer parallel coding tasks with an independent MergeCrew runner.",
-  "version": "0.1.0",
+  "description": "Run live coding agents in isolated Git checkouts with a numbered progress board, comments, and reviewable diffs.",
+  "version": "0.2.1",
   "publisher": "uniqueoss",
   "license": "UNLICENSED",
   "engines": {
@@ -47,6 +47,10 @@
       {
         "command": "mergecrew.token",
         "title": "MergeCrew: Set Runner Token"
+      },
+      {
+        "command": "mergecrew.startLocal",
+        "title": "MergeCrew: Start Local Runner"
       }
     ],
     "configuration": {
@@ -55,13 +59,15 @@
         "mergecrew.runnerUrl": {
           "type": "string",
           "default": "http://127.0.0.1:8787",
-          "description": "Loopback URL or HTTPS URL for the runner."
+          "description": "Loopback URL or HTTPS URL for the runner.",
+          "scope": "machine"
         }
       }
     }
   },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/*.test.js"
-  }
+    "test": "node --test test/*.test.js docs/sample/verified/csv.test.js"
+  },
+  "icon": "assets/mergecrew.png"
 }
