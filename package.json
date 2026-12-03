@@ -1,0 +1,67 @@
+{
+  "name": "mergecrew",
+  "displayName": "MergeCrew",
+  "description": "Track and steer parallel coding tasks with an independent MergeCrew runner.",
+  "version": "0.1.0",
+  "publisher": "uniqueoss",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=20"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onView:mergecrew.board"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Unique50101/mergecrew.git"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "mergecrew",
+          "title": "MergeCrew",
+          "icon": "src/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "mergecrew": [
+        {
+          "type": "webview",
+          "id": "mergecrew.board",
+          "name": "Agent Board"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "mergecrew.open",
+        "title": "MergeCrew: Open Agent Board"
+      },
+      {
+        "command": "mergecrew.token",
+        "title": "MergeCrew: Set Runner Token"
+      }
+    ],
+    "configuration": {
+      "title": "MergeCrew",
+      "properties": {
+        "mergecrew.runnerUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8787",
+          "description": "Loopback URL or HTTPS URL for the runner."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

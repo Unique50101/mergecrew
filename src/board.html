@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<title>MergeCrew Agent Board</title>
+<style nonce="{{NONCE}}">
+:root{color-scheme:dark}body{margin:0;padding:16px;background:var(--vscode-sideBar-background,#15181e);color:var(--vscode-foreground,#e6e9f1);font:14px system-ui}h1{margin:0;font-size:23px}h2{font-size:15px}header,main{max-width:980px;margin:auto}a{color:inherit}p{line-height:1.45}label{display:block;margin:.55em 0}.mode{background:#34314b;color:#e6ddff;padding:6px 9px;display:inline-block;border-radius:6px}.controls,.card,details{border:1px solid #71798b66;border-radius:8px;padding:10px;margin:10px 0}.row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}input,select,button,textarea{font:inherit;color:inherit;background:var(--vscode-input-background,#252933);border:1px solid #8b96a4;border-radius:4px;padding:6px;max-width:100%;box-sizing:border-box}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid #75beff}.primary{background:#2465a0;color:white;border-color:#6aaff5}input[name=name],textarea{width:100%}textarea{resize:vertical}.title{font-weight:700;overflow-wrap:anywhere}.dot{border-radius:10px;width:10px;height:10px;display:inline-block;margin-right:6px;background:currentColor}progress{width:100%;height:10px;accent-color:#75beff}small{color:var(--vscode-descriptionForeground,#bfc5d2)}#status{overflow-wrap:anywhere}#summary{display:block;margin:8px 0}.card p,.card li{overflow-wrap:anywhere}.card ol{padding-left:22px}.card form{margin:9px 0}.card form input{flex:1;min-width:75px}.danger{color:var(--vscode-errorForeground,#ffb4b4)}.filters{margin-top:10px}pre{white-space:pre-wrap}
+</style></head><body>
+<header><h1>MergeCrew</h1><p class="mode">Simulation • no AI calls or code changes</p><p id="status" role="status">Connecting to runner…</p><output id="summary"></output></header>
+<main>
+<form id="add" class="controls">
+  <h2>Add an agent</h2><label>Name <input name="name" required maxlength="80" placeholder="e.g. CSV tests"></label>
+  <label>Task <textarea name="task" required maxlength="4000" rows="2" placeholder="What should this agent do?"></textarea></label>
+  <label>Start after <select name="dependency"><option value="">No dependency</option></select></label>
+  <button class="primary">Add agent</button>
+</form>
+<div class="row"><button id="demo5">Add 5 demo agents</button><button id="demo100">Add 100 demo agents</button><button id="token" hidden>Runner token</button></div>
+<label class="filters">Filter <select id="filter"><option value="all">All agents</option><option value="active">Running</option><option value="queued">Queued / waiting</option><option value="done">Completed</option><option value="cancelled">Cancelled</option></select></label>
+<section id="cards" aria-label="Agents"></section>
+</main>
+<script nonce="{{NONCE}}">
+'use strict';
+const $=s=>document.querySelector(s);
+const api=typeof acquireVsCodeApi==='function'?acquireVsCodeApi():null;
+const send=async (action,payload={})=>{
+  if(api){api.postMessage({action,payload});return;}
+  const routes={snapshot:['GET','/board'],add:['POST','/agents'],demo:['POST','/demo'],comment:['POST','/agents/'+payload.id+'/comment'],cancel:['POST','/agents/'+payload.id+'/cancel']};
+  const [method,url]=routes[action];
+  try{
+    const auth=sessionStorage.getItem('mergecrew-token');const headers=auth?{Authorization:'Bearer '+auth}:{};
+    if(method==='POST')headers['content-type']='application/json';
+    const r=await fetch(url,{method,headers,body:method==='POST'?JSON.stringify(payload):undefined});
+    const data=await r.json();if(!r.ok)throw Error(data.error);
+    if(action==='snapshot')receive({board:data});else await send('snapshot');
+  }catch(e){receive({error:e.message});}
+};
+function input(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+let current,revision,noticedAt=0,lastError='';
+function receive(msg){
+  if(msg.error){$('#status').textContent=msg.error;$('#status').className='danger';noticedAt=Date.now();lastError=msg.error;return;}
+  if(!msg.board)return;
+  if(!lastError||Date.now()-noticedAt>2800){$('#status').textContent='Runner connected · '+msg.board.maxActive+' worker slots';$('#status').className='';lastError='';}
+  current=msg.board;if(revision!==current.revision||$('#summary').textContent===''){revision=current.revision;render();}
+}
+function render(){
+  if(!current)return;
+  const s=current.summary;
+  $('#summary').textContent=s.total+' agents · '+s.running+' running · '+s.queued+' queued · '+s.completed+' completed · '+s.cancelled+' cancelled';
+  const dependency=$('#add [name=dependency]'),prev=dependency.value;
+  dependency.replaceChildren(new Option('No dependency',''),...current.agents.map(a=>new Option(a.name,a.id)));
+  dependency.value=prev;
+  const editing=new Map([...document.querySelectorAll('.comment')].map(e=>[e.dataset.id,e.value]));
+  const active=document.activeElement?.dataset?.id;
+  const pos=active?[document.activeElement.selectionStart,document.activeElement.selectionEnd]:null;
+  const opened=new Set([...document.querySelectorAll('details[open]')].map(e=>e.dataset.id));
+  const f=$('#filter').value;
+  const list=current.agents.filter(a=>f==='all'||f===a.phase||(f==='active'&&['preparing','working','checking'].includes(a.phase)));
+  const nodes=list.map(a=>{
+    const card=input('article',undefined,'card'),name=input('div',undefined,'title'),dot=input('span',undefined,'dot');
+    dot.style.color=a.color; name.append(dot,document.createTextNode('#'+a.ordinal+' · '+a.name));
+    const bar=input('progress');bar.max=100;bar.value=a.progress;bar.setAttribute('aria-label','Simulated progress for '+a.name);
+    card.append(name,input('p',a.task),input('small',a.status+' · '+a.progress+'%'),bar);
+    if(a.result)card.append(input('p',a.result));
+    if(!['done','cancelled','failed'].includes(a.phase)){
+      const form=input('form',undefined,'row'),comment=input('input');
+      comment.type='text';comment.maxLength=2000;comment.required=true;comment.placeholder='Comment to agent';comment.setAttribute('aria-label','Comment to '+a.name);
+      comment.className='comment';comment.dataset.id=a.id;comment.value=editing.get(a.id)||'';
+      const button=input('button','Send');
+      form.onsubmit=e=>{e.preventDefault();const text=comment.value;comment.value='';send('comment',{id:a.id,text});};
+      const cancel=input('button','Cancel task');cancel.type='button';cancel.onclick=()=>send('cancel',{id:a.id});
+      form.append(comment,button,cancel);card.append(form);
+    }
+    const d=input('details');d.dataset.id=a.id;d.open=opened.has(a.id);
+    d.append(input('summary','Activity & comments'));
+    const ul=input('ol');for(const x of a.events)ul.append(input('li',x.label));
+    for(const x of a.comments)ul.append(input('li',x.text+' ('+x.state+')'));d.append(ul);card.append(d);
+    return card;
+  });
+  $('#cards').replaceChildren(...nodes);
+  if(active){const restored=[...document.querySelectorAll('.comment')].find(x=>x.dataset.id===active);if(restored){restored.focus({preventScroll:true});restored.setSelectionRange(...pos);}}
+}
+window.addEventListener('message',e=>{if(api)receive(e.data);});
+$('#add').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const dependency=f.get('dependency');send('add',{name:f.get('name'),task:f.get('task'),dependencies:dependency?[dependency]:[]});e.target.reset();};
+$('#filter').onchange=render;
+$('#demo5').onclick=()=>send('demo',{count:5});
+$('#demo100').onclick=()=>send('demo',{count:100});
+if(!api){const button=$('#token');button.hidden=false;button.onclick=()=>{const t=window.prompt('Runner access token (leave empty for local mode).');if(t!==null){if(t)sessionStorage.setItem('mergecrew-token',t);else sessionStorage.removeItem('mergecrew-token');send('snapshot');}};}
+send('snapshot');setInterval(()=>{if(!document.hidden)send('snapshot');},1200);
+</script>
+</body></html>

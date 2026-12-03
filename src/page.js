@@ -1,0 +1,11 @@
+'use strict';
+const path=require('node:path');
+const fs=require('node:fs');
+const {randomBytes}=require('node:crypto');
+const template=fs.readFileSync(path.join(__dirname,'board.html'),'utf8');
+function makePage({browser=false}={}){
+  const nonce=randomBytes(24).toString('base64');
+  const csp="default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; style-src-attr 'unsafe-inline'; connect-src "+(browser?"'self'":"'none'")+"; frame-ancestors 'none'; base-uri 'none'";
+  return {html:template.replace('{{CSP}}',csp).replaceAll('{{NONCE}}',nonce),csp};
+}
+module.exports={makePage};

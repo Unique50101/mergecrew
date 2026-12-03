@@ -1,0 +1,27 @@
+'use strict';
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const Module=require('node:module');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const {createRunner}=require('../src/server');
+test('VS Code bridge registers and sends a task to the runner',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mergecrew-bridge-'));
+  const {server}=createRunner({file:path.join(dir,'board.json')});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));fs.rmSync(dir,{recursive:true,force:true});});
+  const endpoint='http://127.0.0.1:'+server.address().port;
+  let provider;
+  const vscode={window:{registerWebviewViewProvider(id,p){assert.equal(id,'mergecrew.board');provider=p;return {};}},
+    workspace:{getConfiguration:()=>({get:()=>endpoint})},commands:{registerCommand:()=>({})}};
+  const loader=Module._load;let extension;
+  try{Module._load=function(request,...rest){return request==='vscode'?vscode:loader.call(this,request,...rest);};extension=require('../src/extension');}
+  finally{Module._load=loader;}
+  extension.activate({subscriptions:[],secrets:{get:async()=>undefined}});
+  const output=[];let callback;const webview={onDidReceiveMessage:fn=>{callback=fn;},postMessage:async msg=>output.push(msg)};
+  provider.resolveWebviewView({webview});
+  assert.match(webview.html,/Add an agent/);assert.ok(webview.options.enableScripts);
+  await callback({action:'add',payload:{name:'Bridge check',task:'Exercise the real HTTP endpoint.'}});
+  assert.equal(output.at(-1).board.agents[0].name,'Bridge check');
+});

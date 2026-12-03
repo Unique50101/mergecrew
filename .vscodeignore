@@ -1,0 +1,6 @@
+.github/**
+test/**
+.mergecrew/**
+node_modules/**
+.git/**
+*.vsix
