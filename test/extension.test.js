@@ -21,7 +21,7 @@ test('VS Code bridge registers and sends a task to the runner',async t=>{
   extension.activate({subscriptions:[],secrets:{get:async()=>undefined}});
   const output=[];let callback;const webview={onDidReceiveMessage:fn=>{callback=fn;},postMessage:async msg=>output.push(msg)};
   provider.resolveWebviewView({webview});
-  assert.match(webview.html,/Add an agent/);assert.ok(webview.options.enableScripts);
+  assert.match(webview.html,/New agent task/);assert.ok(webview.options.enableScripts);
   await callback({action:'add',payload:{task:'Exercise the real HTTP endpoint.'}});
   assert.equal(output.at(-1).board.agents[0].task,'Exercise the real HTTP endpoint.');
 });

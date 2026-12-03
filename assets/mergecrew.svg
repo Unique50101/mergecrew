@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
   <title id="title">MergeCrew</title>
-  <desc id="desc">Three blue, mint, and violet agent nodes merge into a checked result.</desc>
-  <rect width="256" height="256" rx="53" fill="#111722"/>
-  <rect x="9" y="9" width="238" height="238" rx="45" fill="none" stroke="#29384b" stroke-width="2"/>
-  <path d="M72 68h17c22 0 24 60 55 60h12" fill="none" stroke="#74c6ff" stroke-width="11" stroke-linecap="round"/>
-  <path d="M72 128h84" fill="none" stroke="#62e6b3" stroke-width="11" stroke-linecap="round"/>
-  <path d="M72 188h17c22 0 24-60 55-60h12" fill="none" stroke="#c8a5ff" stroke-width="11" stroke-linecap="round"/>
-  <circle cx="60" cy="68" r="13" fill="#74c6ff"/>
-  <circle cx="60" cy="128" r="13" fill="#62e6b3"/>
-  <circle cx="60" cy="188" r="13" fill="#c8a5ff"/>
-  <rect x="154" y="100" width="57" height="57" rx="15" fill="#eef6ff"/>
-  <path d="m170 128 9 10 17-20" fill="none" stroke="#192735" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <desc id="desc">Three agents merge into one checked result.</desc>
+  <rect width="256" height="256" rx="53" fill="#181917"/>
+  <rect x="9" y="9" width="238" height="238" rx="45" fill="none" stroke="#464741" stroke-width="2"/>
+  <path d="M72 68h17c22 0 24 60 55 60h12" fill="none" stroke="#f5f5ef" stroke-width="11" stroke-linecap="round"/>
+  <path d="M72 128h84" fill="none" stroke="#f5f5ef" stroke-width="11" stroke-linecap="round"/>
+  <path d="M72 188h17c22 0 24-60 55-60h12" fill="none" stroke="#f5f5ef" stroke-width="11" stroke-linecap="round"/>
+  <circle cx="60" cy="68" r="13" fill="#f5f5ef"/>
+  <circle cx="60" cy="128" r="13" fill="#f5f5ef"/>
+  <circle cx="60" cy="188" r="13" fill="#f5f5ef"/>
+  <rect x="154" y="100" width="57" height="57" rx="15" fill="#f5f5ef"/>
+  <path d="m170 128 9 10 17-20" fill="none" stroke="#181917" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

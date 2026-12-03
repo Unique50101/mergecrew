@@ -3,6 +3,8 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const ended=new Set(['done','failed','cancelled','interrupted']);
+const BOARD_CAPACITY=500;
+const BATCH_CAPACITY=200;
 const palette=['#75beff','#4fd1a1','#c4a3ff','#ffbe75','#fa869e','#66dce6','#e2db75','#aab7f6'];
 const safeText=(v,max)=>typeof v==='string'&&!!v.trim()&&v.length<=max;
 class Board {
@@ -27,8 +29,8 @@ class Board {
   }
   add(input){return this.addMany([input])[0];}
   addMany(input){
-    if(!Array.isArray(input)||!input.length||input.length>100)throw Error('Provide between 1 and 100 tasks.');
-    if(this.data.agents.length+input.length>100)throw Error('The new tasks would exceed agents 1–100 on this board.');
+    if(!Array.isArray(input)||!input.length||input.length>BATCH_CAPACITY)throw Error('Provide between 1 and '+BATCH_CAPACITY+' tasks.');
+    if(this.data.agents.length+input.length>BOARD_CAPACITY)throw Error('This board supports up to '+BOARD_CAPACITY+' agents total.');
     const rows=input.map((raw,i)=>{
       if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid task at line '+(i+1)+'.');
       const {task,targetFile='',dependencies=[]}=raw;
@@ -102,7 +104,7 @@ class Board {
       return {...rest,status:status||a.phase,result:result?{summary:result.summary,files:result.files,fileCount:result.fileCount,notice:result.notice,base:result.base,hasPatch:!!result.patch,workspace:result.workspace}:undefined};
     });
     const count=test=>agents.filter(test).length;
-    return {mode:'live',provider:this.providerLabel,requiresTarget:this.requiresTarget,project:path.basename(this.project),revision:this.data.revision,maxActive:this.max,agents,summary:{
+    return {mode:'live',provider:this.providerLabel,requiresTarget:this.requiresTarget,project:path.basename(this.project),capacity:BOARD_CAPACITY,batchCapacity:BATCH_CAPACITY,revision:this.data.revision,maxActive:this.max,agents,summary:{
       total:agents.length,running:this.controllers.size,queued:count(a=>a.phase==='queued'),completed:count(a=>a.phase==='done'),
       failed:count(a=>a.phase==='failed'||a.phase==='interrupted'),cancelled:count(a=>a.phase==='cancelled')
     }};

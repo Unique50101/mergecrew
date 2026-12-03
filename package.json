@@ -2,7 +2,7 @@
   "name": "mergecrew",
   "displayName": "MergeCrew",
   "description": "Run live coding agents in isolated Git checkouts with a numbered progress board, comments, and reviewable diffs.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "publisher": "uniqueoss",
   "license": "UNLICENSED",
   "engines": {

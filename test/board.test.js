@@ -11,19 +11,19 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
 const temp=t=>{const d=fs.mkdtempSync(path.join(os.tmpdir(),'mergecrew-test-'));t.after(()=>fs.rmSync(d,{recursive:true,force:true}));return path.join(d,'state.json');};
 const result=summary=>({summary,files:['sample.js'],fileCount:1,patch:'+ return 42;',base:'abcdef12'});
 async function until(f,ms=2000){const end=Date.now()+ms;for(;;){if(f())return;if(Date.now()>end)throw Error('Timed out waiting for test state');await delay(5);}}
-test('100 tasks are numbered and respect the configured 12-worker cap',async t=>{
+test('125 tasks are numbered and respect the configured 12-worker cap',async t=>{
   let running=0,peak=0;
   const board=new Board(temp(t),{max:12,provider:async({agent,milestone})=>{
     running++;peak=Math.max(peak,running);milestone('workspace',20,'Checkout ready');await delay(8);running--;return result('Task '+agent.ordinal);
   }});
   assert.throws(()=>board.addMany([{task:'valid'},null]),/line 2/);
   assert.equal(board.snapshot().summary.total,0);
-  board.addMany(Array.from({length:100},(_,i)=>({task:'Task '+i})));
-  assert.throws(()=>board.add({task:'Too many'}),/1–100/);
+  board.addMany(Array.from({length:125},(_,i)=>({task:'Task '+i})));
+  assert.throws(()=>board.addMany(Array.from({length:201},()=>({task:'Too many'}))),/200/);
   board.pump();
-  await until(()=>board.snapshot().summary.completed===100,5000);
+  await until(()=>board.snapshot().summary.completed===125,5000);
   assert.equal(peak,12);
-  assert.deepEqual(board.snapshot().agents.map(a=>a.ordinal),Array.from({length:100},(_,i)=>i+1));
+  assert.deepEqual(board.snapshot().agents.map(a=>a.ordinal),Array.from({length:125},(_,i)=>i+1));
   assert.ok(board.snapshot().agents.every(a=>a.progress===100&&a.result.hasPatch));
 });
 test('dependencies only run after success; comments are acknowledged by provider',async t=>{

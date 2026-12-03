@@ -33,7 +33,7 @@ function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget
       }
       if(req.method!=='POST')return toJSON(res,404,{error:'Route not found.'});
       if(req.headers['content-type']!=='application/json')return toJSON(res,415,{error:'JSON requests only.'});
-      let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>500000)return toJSON(res,413,{error:'Request too large.'});}
+      req.setEncoding('utf8');let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1000000)return toJSON(res,413,{error:'Request too large.'});}
       const body=JSON.parse(raw);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Expected a JSON object.');
       if(url.pathname==='/agents/batch'){
         const agents=board.addMany(body.tasks);board.pump();return toJSON(res,201,{agents});

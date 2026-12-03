@@ -26,11 +26,11 @@ function activate(context){
             return json;
           };
           const result=await request(method,route);
-          if(action==='result'){await view.webview.postMessage({result,id});return;}
+          if(action==='result'){await view.webview.postMessage({result,id,action});return;}
           const board=action==='snapshot'?result:await request('GET','/board');
-          await view.webview.postMessage({board});
+          await view.webview.postMessage({board,action});
         }catch(e){
-          await view.webview.postMessage({error:e.message==='fetch failed'?'Runner not reachable. Use Start Local Runner or configure a remote HTTPS runner.':e.message});
+          await view.webview.postMessage({action,error:e.message==='fetch failed'?'Runner not reachable. Use Start Local Runner or configure a remote HTTPS runner.':e.message});
         }
       });
     }
