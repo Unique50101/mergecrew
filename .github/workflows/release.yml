@@ -1,0 +1,39 @@
+name: Publish MergeCrew release assets and runner
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  distribute:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@unique50101'
+      - name: Verify release version and run tests
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          unzip -tq "dist/MergeCrew-$version.vsix"
+          test "$(unzip -p "dist/MergeCrew-$version.vsix" extension/package.json | jq -r .version)" = "$version"
+          npm test
+      - name: Pack runner
+        run: node packaging/pack-runner.mjs "$RUNNER_TEMP"
+      - name: Attach extension to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "dist/MergeCrew-$VERSION.vsix" --clobber
+      - name: Publish runner to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+        run: npm publish "$RUNNER_TEMP/unique50101-mergecrew-$VERSION.tgz" --registry=https://npm.pkg.github.com
