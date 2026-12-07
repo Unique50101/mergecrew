@@ -29,6 +29,8 @@ with sync_playwright() as p:
     chooser.fill(">MergeCrew: Open Agent Board")
     page.keyboard.press("Enter")
     panel=page.frame_locator("iframe.webview").first.frame_locator("iframe#active-frame")
+    panel.locator("#check-provider").click()
+    panel.locator("#continue-agents").click(timeout=25000)
     expect(panel.get_by_role("heading",name="What should the crew work on?")).to_be_visible(timeout=20000)
     expect(panel.locator("#live-indicator")).to_have_text("Runner connected")
     panel.get_by_role("button",name="Write tests",exact=True).click()
@@ -64,10 +66,14 @@ with sync_playwright() as p:
         sidebar=page.frame_locator("iframe.webview").first.frame_locator("iframe#active-frame")
     # The sidebar alone shows the Open workspace affordance.
     sidebar=page.frame_locator("iframe.webview").last.frame_locator("iframe#active-frame") if sidebar.locator("body").get_attribute("data-view")!="sidebar" else sidebar
+    sidebar.locator("#check-provider").click()
+    sidebar.locator("#continue-agents").click(timeout=25000)
     expect(sidebar.get_by_role("button",name="Open workspace")).to_be_visible()
     expect(sidebar.locator("#summary")).to_contain_text("3 completed")
     browser=b.new_page(viewport={"width":320,"height":740})
     browser.goto(root)
+    browser.locator("#check-provider").click()
+    browser.locator("#continue-agents").click(timeout=25000)
     expect(browser.locator("#summary")).to_contain_text("3 completed")
     assert browser.evaluate("document.documentElement.scrollWidth===window.innerWidth")
     expect(browser.get_by_label("Number of agents")).to_be_visible()

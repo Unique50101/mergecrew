@@ -13,19 +13,12 @@ npm install -g @unique50101/mergecrew
 
 ## Run
 
-Open a trusted Git project that has at least one commit. Install and sign in to Codex CLI on the runner machine, or configure an OpenAI-compatible model using the project guide.
-
-On macOS or Linux:
+Open a terminal in a trusted Git project with at least one commit and run:
 
 ```sh
-MERGECREW_REPO="$PWD" mergecrew
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:MERGECREW_REPO = (Get-Location).Path
 mergecrew
 ```
 
-Open http://127.0.0.1:8787 to queue tasks and review changes. The runner stores its state in `.mergecrew` under the current directory. See the [project guide](https://github.com/Unique50101/mergecrew#readme) for provider settings, concurrency and remote use.
+Open http://127.0.0.1:8787 and keep the terminal running. Choose Codex sign-in, an OpenAI API key for Codex, or an OpenAI-compatible endpoint and model ID. Select **Check connection**, then **Continue with agents**. The board displays usage reported for agent tasks on this project.
+
+Browser-entered keys stay in runner memory. The runner stores board state in `.mergecrew` under the current directory. You can select a different Git project with the `MERGECREW_REPO` environment variable. The [project guide](https://github.com/Unique50101/mergecrew#readme) includes the setup video, provider settings and remote runner instructions.

@@ -5,9 +5,15 @@ const fs=require('node:fs');
 const {execFileSync}=require('node:child_process');
 const {Board}=require('./store');
 const {makePage}=require('./page');
-const {codexProvider,chatProvider}=require('./provider');
-function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget,project='',taskTimeout=600000}){
+const {createConnection,loopback}=require('./connection');
+function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget,project='',taskTimeout=600000,connection}){
   const board=new Board(file,{max,provider,providerLabel,requiresTarget,project,taskTimeout});
+  if(connection)connection.attach(board);
+  function localControl(req){
+    const bound=server.address();
+    return typeof bound==='object' && loopback(bound?.address) && loopback(new URL('http://'+req.headers.host).hostname);
+  }
+  const snapshot=req=>({...board.snapshot(),...(connection?{setup:{...connection.status(board),canConfigure:localControl(req)}}:{})});
   const toJSON=(res,code,payload)=>{res.writeHead(code,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(JSON.stringify(payload));};
   const server=http.createServer(async(req,res)=>{
     try{
@@ -25,7 +31,7 @@ function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget
         return res.end(html);
       }
       if(token&&req.headers.authorization!=='Bearer '+token)return toJSON(res,401,{error:'Runner token required.'});
-      if(req.method==='GET'&&url.pathname==='/board')return toJSON(res,200,board.snapshot());
+      if(req.method==='GET'&&url.pathname==='/board')return toJSON(res,200,snapshot(req));
       const m=url.pathname.match(/^\/agents\/([a-f0-9-]{36})\/(comment|cancel|result)$/);
       if(req.method==='GET'&&m?.[2]==='result'){
         const result=board.get(m[1]).result;
@@ -35,6 +41,10 @@ function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget
       if(req.headers['content-type']!=='application/json')return toJSON(res,415,{error:'JSON requests only.'});
       req.setEncoding('utf8');let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1000000)return toJSON(res,413,{error:'Request too large.'});}
       const body=JSON.parse(raw);if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Expected a JSON object.');
+      if(url.pathname==='/setup'&&connection){
+        await connection.check(board,body,localControl(req));
+        return toJSON(res,200,snapshot(req));
+      }
       if(url.pathname==='/agents/batch'){
         const agents=board.addMany(body.tasks);board.pump();return toJSON(res,201,{agents});
       }
@@ -52,10 +62,10 @@ function createRunner({file,max=3,token='',provider,providerLabel,requiresTarget
 }
 if(require.main===module){
   try{
-    const root=process.env.MERGECREW_REPO;
-    if(!root)throw Error('Set MERGECREW_REPO to an authorized Git repository with a commit.');
+    const root=process.env.MERGECREW_REPO||process.cwd();
     const repository=fs.realpathSync(root);
-    execFileSync('git',['rev-parse','--verify','HEAD'],{cwd:repository,stdio:'ignore',timeout:10000,windowsHide:true});
+    try {execFileSync('git',['rev-parse','--verify','HEAD'],{cwd:repository,stdio:'ignore',timeout:10000,windowsHide:true});}
+    catch {throw Error('Open a Git project with at least one commit, then run mergecrew from its folder.');}
     const projectRoot=fs.realpathSync(execFileSync('git',['rev-parse','--show-toplevel'],{cwd:repository,encoding:'utf8',timeout:10000,windowsHide:true}).trim());
     const max=Number(process.env.MERGECREW_MAX_ACTIVE||3);
     const port=Number(process.env.PORT||8787);
@@ -67,9 +77,11 @@ if(require.main===module){
     const file=path.resolve(process.env.MERGECREW_STATE||'.mergecrew/live-v2.json');
     const workspaceRoot=path.resolve(process.env.MERGECREW_WORKSPACES||path.join(path.dirname(file),'workspaces'));
     const endpoint=process.env.MERGECREW_MODEL_ENDPOINT;
-    const provider=endpoint?chatProvider({repository:projectRoot,workspaceRoot,endpoint,apiKey:process.env.MERGECREW_MODEL_KEY,model:process.env.MERGECREW_MODEL}):
-      codexProvider({repository:projectRoot,workspaceRoot,command:process.env.MERGECREW_CODEX||'codex',model:process.env.MERGECREW_CODEX_MODEL});
-    const runner=createRunner({file,max,token,project:projectRoot,taskTimeout,provider,providerLabel:endpoint?process.env.MERGECREW_MODEL:'Codex CLI',requiresTarget:!!endpoint});
+    const key=process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY || '';
+    const initial=endpoint?{mode:'chat',endpoint,model:process.env.MERGECREW_MODEL,key:process.env.MERGECREW_MODEL_KEY||''}:
+      {mode:key?'codex-key':'codex',model:process.env.MERGECREW_CODEX_MODEL||'',key};
+    const connection=createConnection({repository:projectRoot,workspaceRoot,command:process.env.MERGECREW_CODEX||'codex',initial});
+    const runner=createRunner({file,max,token,project:projectRoot,taskTimeout,connection,provider:()=>{throw Error('Provider has not started.');}});
     const shutdown=()=>{runner.board.stop();runner.server.close();};
     process.once('SIGINT',shutdown);process.once('SIGTERM',shutdown);
     runner.server.listen(port,host,()=>console.log('MergeCrew live runner listening on '+host+':'+port));

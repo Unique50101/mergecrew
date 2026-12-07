@@ -4,7 +4,7 @@ MergeCrew is a UniqueOSS workspace for running and reviewing live coding agents.
 
 ## Where we left off
 
-- The last tested package is **v0.4.0**. The editor workspace has a task composer and an agent-count selector. Multi-agent prompts open a review step with editable assignments. No agents start until the user confirms the queue. The starter text is deterministic, not an AI-generated plan.
+- The latest package is **v0.5.0**. The setup dashboard checks the Git workspace and provider before opening the agent composer. VS Code can remember a workspace connection using SecretStorage. The usage strip shows provider-reported input/output tokens for this project and credential. The editor workspace has a task composer and an agent-count selector. Multi-agent prompts open a review step with editable assignments. No agents start until the user confirms the queue. The starter text is deterministic, not an AI-generated plan.
 - Each agent uses a separate checkout of committed code. The board shows milestone progress and reviewable results. A completed task does not imply passing tests or merged changes.
 - The default adapter is Codex CLI. The OpenAI-compatible adapter edits one specified file per task and does not execute generated code. A remote runner is possible, but no always-on infrastructure is deployed for this repo.
 
@@ -16,4 +16,4 @@ MergeCrew is a UniqueOSS workspace for running and reviewing live coding agents.
 - Entry points: `src/extension.js` wires VS Code, `src/board.html` is the shared dashboard, and `src/server.js`, `src/store.js`, and `src/provider.js` implement the runner, queue, and adapters. Keep browser and VS Code behavior consistent.
 - Use [Marketplace Version History](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew) to verify availability before announcing a release. Do not embed credentials or automatically publish, deploy, or merge agent changes.
 
-The v0.4.0 feature work is a stopping point, not an open assignment. Continue it when asked; keep unrelated new projects separate.
+The v0.5.0 feature work is a stopping point, not an open assignment. Continue it when asked; keep unrelated new projects separate.

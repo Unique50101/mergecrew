@@ -2,7 +2,7 @@
   "name": "mergecrew",
   "displayName": "MergeCrew",
   "description": "Run live coding agents in isolated Git checkouts with a numbered progress board, comments, and reviewable diffs.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "uniqueoss",
   "license": "UNLICENSED",
   "engines": {
@@ -73,5 +73,11 @@
     "start": "node src/server.js",
     "test": "node --test test/*.test.js docs/sample/verified/csv.test.js"
   },
-  "icon": "assets/mergecrew.png"
+  "icon": "assets/mergecrew.png",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "The setup guide is available. Trust the project to connect a provider, access saved keys or run agents."
+    }
+  }
 }

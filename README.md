@@ -8,11 +8,23 @@
 
 ## Start here: VS Code
 
-1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew), or use **Extensions: Install from VSIX…** with [the v0.4.0 package](dist/MergeCrew-0.4.0.vsix).
-2. Install **Node.js 20+**, **Git**, and the **Codex CLI** on the computer where you want the workers to run. Sign into Codex there. If you use a compatible model server instead, follow [Use another model](#use-another-model).
-3. Open a trusted Git project with at least one commit. In the Command Palette, run **MergeCrew: Open Agent Board** to open the full chat-style workspace inside VS Code. For a compact view, use **MergeCrew: Open Agent Sidebar** or click the MergeCrew icon.
-4. Open **Settings** in the Agent Board and choose **Start local runner**. Keep its terminal running. The connection indicator should switch to **Runner connected**.
-5. Use the **task composer** at the bottom. Leave **Agents** at **1** for a single task, type “Add a function that sums a list of numbers, and test it with an empty list,” and click **Send task**. If the model needs a target file, complete the options dialog.
+1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew) or [download the v0.5.0 VSIX](https://github.com/Unique50101/mergecrew/releases/download/v0.5.0/MergeCrew-0.5.0.vsix). Install **Node.js 20+** and **Git** on the runner computer.
+2. Open a trusted Git project with at least one commit. In the Command Palette, choose **MergeCrew: Open Agent Board**. Under **Open your project**, click **Start local runner**. Keep its terminal open.
+3. Choose a connection method below and click **Check connection**. In VS Code you can select **Remember this connection** to save the key for this workspace in VS Code secret storage.
+4. When the provider is ready, click the green **Continue with agents** button. Choose the number of agents, enter a task and review the assignments before sending a batch.
+
+| Connection method | What you need |
+| --- | --- |
+| Codex CLI sign-in | Install the CLI with `npm install -g @openai/codex` and run `codex login` on the runner. |
+| Codex with an OpenAI API key | Install Codex CLI and paste your OpenAI API key in the masked field. The check verifies the CLI and reads the OpenAI model list. |
+| OpenAI-compatible API or local model | Enter the full Chat Completions URL and model ID. Paste your provider key, or leave it blank for a local endpoint without authentication. The check sends a small test message and may use provider credit. |
+| Runner’s current provider | Check the settings already configured on the runner. Remote runners use the provider configured on their own host. |
+
+**Agent usage** shows provider turns and reported input/output tokens for this project and connection. Checks are excluded. Providers that omit token counts are marked accordingly. Account-wide balances and billing are available from your provider.
+
+Open **Settings → Connection setup** to switch providers or forget a saved key. Browser-entered keys stay in runner memory until you switch providers or stop the process.
+
+[Watch the setup walkthrough and a completed agent task (MP4)](https://github.com/Unique50101/mergecrew/raw/refs/heads/main/docs/media/mergecrew-setup.mp4)
 
 The runner clones the committed repository into a separate checkout for each task. It doesn't see uncommitted files, and it doesn't push, deploy, or merge changes into your project.
 

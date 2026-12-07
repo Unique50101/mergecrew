@@ -18,6 +18,7 @@ class Board {
     if(this.data.project!==project)throw Error('State belongs to another repository. Use a different state file.');
     let changed=false;
     for(const a of this.data.agents)if(a.phase!=='queued'&&!ended.has(a.phase)){a.phase='interrupted';this.event(a,'Runner restarted during work; inspect old checkout and submit a new task.');changed=true;}
+    if(!this.data.usageSalt){this.data.usageSalt=randomUUID();changed=true;}
     if(changed)this.save();
   }
   save(){
@@ -39,6 +40,7 @@ class Board {
       if(!Array.isArray(dependencies)||dependencies.length>50||dependencies.some(id=>!this.data.agents.some(a=>a.id===id)))throw Error('Choose existing dependencies.');
       const ordinal=this.data.agents.length+i+1;
       const a={id:randomUUID(),ordinal,task:task.trim(),targetFile:this.requiresTarget?targetFile:'',dependencies:[...new Set(dependencies)],color:palette[(ordinal-1)%palette.length],phase:'queued',progress:0,comments:[],events:[],createdAt:Date.now()};
+      if(this.profileId)a.profileId=this.profileId;
       this.event(a,'Queued');return a;
     });
     this.data.agents.push(...rows);this.save();return rows;
@@ -61,7 +63,7 @@ class Board {
     if(this.closed)return;
     for(const a of this.data.agents){
       if(this.controllers.size>=this.max)break;
-      if(a.phase!=='queued'||!a.dependencies.every(id=>this.get(id).phase==='done'))continue;
+      if(a.phase!=='queued'||(a.profileId&&a.profileId!==this.profileId)||!a.dependencies.every(id=>this.get(id).phase==='done'))continue;
       const ctl=new AbortController();this.controllers.set(a.id,ctl);
       a.phase='preparing';this.event(a,'Worker allocated');this.save();
       void this.execute(a,ctl);
@@ -76,6 +78,18 @@ class Board {
         milestone:(phase,progress,label)=>{
           if(ctl.signal.aborted||progress<a.progress||(progress===a.progress&&a.events.at(-1)?.label===label))return;
           a.phase=phase;a.progress=progress;this.event(a,label);this.save();
+        },
+        recordUsage:usage=>{
+          const id=this.credentialId || 'default';
+          this.data.usage ||= {};
+          const counts=this.data.usage[id] ||= {turns:0,reported:0,input:0,output:0};
+          counts.turns++;
+          const input=usage?.input_tokens ?? usage?.prompt_tokens;
+          const output=usage?.output_tokens ?? usage?.completion_tokens;
+          if(Number.isSafeInteger(input)&&input>=0&&Number.isSafeInteger(output)&&output>=0){
+            counts.input+=input;counts.output+=output;counts.reported++;
+          }
+          this.save();
         },
         comments:()=>a.comments.filter(c=>c.state==='queued').map(c=>({...c})),
         delivered:ids=>{
@@ -99,12 +113,12 @@ class Board {
   snapshot(){
     const agents=this.data.agents.map(a=>{
       const deps=a.dependencies.map(id=>this.get(id).phase);
-      const status=a.phase!=='queued'?'':deps.some(s=>ended.has(s)&&s!=='done')?'blocked by failed dependency':deps.some(s=>s!=='done')?'waiting for dependencies':'';
-      const {result,...rest}=a;
+      const status=a.phase!=='queued'?'':a.profileId&&a.profileId!==this.profileId?'waiting for original provider':deps.some(s=>ended.has(s)&&s!=='done')?'blocked by failed dependency':deps.some(s=>s!=='done')?'waiting for dependencies':'';
+      const {result,profileId,...rest}=a;
       return {...rest,status:status||a.phase,result:result?{summary:result.summary,files:result.files,fileCount:result.fileCount,notice:result.notice,base:result.base,hasPatch:!!result.patch,workspace:result.workspace}:undefined};
     });
     const count=test=>agents.filter(test).length;
-    return {mode:'live',provider:this.providerLabel,requiresTarget:this.requiresTarget,project:path.basename(this.project),capacity:BOARD_CAPACITY,batchCapacity:BATCH_CAPACITY,revision:this.data.revision,maxActive:this.max,agents,summary:{
+    return {usage:this.data.usage?.[this.credentialId||'default']||{turns:0,reported:0,input:0,output:0},mode:'live',provider:this.providerLabel,requiresTarget:this.requiresTarget,project:path.basename(this.project),capacity:BOARD_CAPACITY,batchCapacity:BATCH_CAPACITY,revision:this.data.revision,maxActive:this.max,agents,summary:{
       total:agents.length,running:this.controllers.size,queued:count(a=>a.phase==='queued'),completed:count(a=>a.phase==='done'),
       failed:count(a=>a.phase==='failed'||a.phase==='interrupted'),cancelled:count(a=>a.phase==='cancelled')
     }};

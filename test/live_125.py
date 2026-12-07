@@ -20,6 +20,8 @@ def main():
         browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
         page=browser.new_page(viewport={"width":1152,"height":864})
         page.goto(root)
+        page.locator("#check-provider").click()
+        page.locator("#continue-agents").click(timeout=25000)
         expect(page.locator("#live-indicator")).to_contain_text("Runner connected")
         state=board_json()
         assert state["mode"]=="live" and state["requiresTarget"] and not state["agents"],state["summary"]

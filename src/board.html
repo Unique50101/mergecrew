@@ -56,9 +56,31 @@ dialog#plan-dialog{width:min(755px,calc(100% - 22px))}
 .activity-list li{border-left:2px solid var(--line);padding:3px 0 6px 9px;font-size:12px;overflow-wrap:anywhere}
 .activity-list li:last-child{border-left-color:var(--ink)}
 @media (max-width:740px){.composer-dock{padding:7px 9px 8px}.compose-box{border-radius:13px;padding:6px}.compose-box textarea{font-size:12px;min-height:31px}.compose-caption{display:none}.topbar{position:static}.welcome{margin:20px auto 28px}.head-actions #queue-batch{display:none}.welcome p{font-size:11px}.welcome-options{margin:7px 0}.welcome-options button{font-size:10px}}
+
+[hidden]{display:none!important}
+body.setting-up .rail,body.setting-up .content,body.setting-up .composer-dock{display:none}
+body.setting-up .shell{display:block}
+body.setting-up .topbar{position:static}
+.setup-page{width:min(100%,660px);margin:clamp(20px,5vh,64px) auto;padding:0 22px 32px}
+.setup-intro h1{font-size:clamp(28px,4vw,40px);line-height:1.12;letter-spacing:-.045em;margin:5px 0 8px}
+.setup-intro p,.setup-step p{color:var(--muted);margin:5px 0 12px}
+.setup-intro{margin-bottom:24px}
+.setup-step{display:grid;grid-template-columns:30px minmax(0,1fr);gap:13px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+.step-no{display:grid;place-items:center;align-self:start;width:26px;height:26px;border-radius:50%;background:var(--subtle);font-weight:650;font-size:12px}
+.setup-step h2{font-size:17px;letter-spacing:-.025em;margin:0 0 6px}
+.setup-step label{display:block;margin:10px 0 4px;font-size:12px;font-weight:650}
+.setup-step input:not([type=checkbox]),.setup-step select{width:100%;margin:0}
+.setup-step #remember-wrap{font-weight:400}.setup-step input[type=checkbox]{width:auto;margin:0 5px 0 0;vertical-align:middle}
+.setup-buttons{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 0}
+.setup-step .step-status{font-size:12px;margin:8px 0 0;min-height:0}
+.step-status:empty{display:none}.setup-step .ok{color:var(--green)}.setup-step .danger{color:var(--red)}
+button.continue-agents{background:#177047;border-color:#177047;color:white;font-weight:650;padding:10px 17px}
+button.continue-agents:hover:not(:disabled){background:#105b38}button.continue-agents:disabled{background:var(--subtle);border-color:var(--line);color:var(--muted);opacity:1}
+.usage-strip{font-size:12px;color:var(--muted);margin:7px 0 15px}.usage-strip strong{color:var(--ink)}
+@media(max-width:450px){.setup-page{padding:0 11px 20px;margin:14px auto}.setup-step{padding:12px;gap:8px;grid-template-columns:24px minmax(0,1fr)}.setup-intro{margin-bottom:13px}.setup-step label,.setup-step p{font-size:12px}}
 </style>
 </head>
-<body data-view="{{VIEW}}">
+<body class="setting-up" data-view="{{VIEW}}">
 <div class="shell">
   <aside class="rail" aria-label="Workspace navigation">
     <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><path d="M7 8h3c4 0 4 8 9 8h3M7 16h15M7 24h3c4 0 4-8 9-8h3" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/><circle cx="5" cy="8" r="1.9" fill="currentColor"/><circle cx="5" cy="16" r="1.9" fill="currentColor"/><circle cx="5" cy="24" r="1.9" fill="currentColor"/><path d="m22 16 3 3 4-6" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><strong>MergeCrew</strong><small>UniqueOSS</small></div></div>
@@ -74,9 +96,39 @@ dialog#plan-dialog{width:min(755px,calc(100% - 22px))}
   </aside>
   <main class="main">
     <div class="topbar"><span class="crumb">Workspace / <b id="project">Agent board</b></span><span class="live" id="live-indicator">Connecting</span><div class="top-actions"><button class="quiet" id="full-view" type="button" hidden>Open workspace</button><button class="quiet" id="prefs-top" type="button" aria-label="Runner and appearance">Settings</button></div></div>
+    <section id="first-run" class="setup-page" aria-labelledby="setup-title">
+      <div class="setup-intro"><p class="eyebrow">MergeCrew workspace</p><h1 id="setup-title">Connect your project</h1><p>Choose where your agents work and which provider runs their tasks.</p></div>
+      <section class="setup-step" aria-labelledby="project-step"><span class="step-no" aria-hidden="true">1</span><div>
+        <h2 id="project-step">Open your project</h2>
+        <p id="project-guide">Open the Git project you want to work on. It needs at least one commit.</p>
+        <div class="setup-buttons"><button id="open-folder" type="button" hidden>Open folder</button><button id="trust-project" type="button" hidden>Manage workspace trust</button><button id="start-setup" type="button" hidden>Start local runner</button><button id="access-setup" class="quiet" type="button" hidden>Set runner token</button></div>
+        <p class="step-status" id="project-check" role="status">Checking runner…</p>
+      </div></section>
+      <section class="setup-step" aria-labelledby="provider-step"><span class="step-no" aria-hidden="true">2</span><div>
+        <h2 id="provider-step">Connect a provider</h2>
+        <form id="provider-form">
+          <label for="provider-mode">Connection method</label><select id="provider-mode">
+            <option value="existing">Use the runner’s current provider</option>
+            <option value="codex">Codex CLI sign-in</option>
+            <option value="codex-key">Codex with an OpenAI API key</option>
+            <option value="chat">OpenAI-compatible API or local model</option>
+            <option value="saved" hidden>Use saved connection</option>
+          </select>
+          <p id="provider-hint"></p>
+          <div id="chat-config" hidden><label for="provider-url">Chat Completions endpoint</label><input id="provider-url" type="url" placeholder="https://api.openai.com/v1/chat/completions" autocomplete="off">
+          <label for="provider-model">Model ID</label><input id="provider-model" placeholder="Model name from your provider" maxlength="200" autocomplete="off"></div>
+          <div id="key-config" hidden><label for="provider-key">API key</label><input id="provider-key" type="password" placeholder="Paste your API key" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="8192">
+          <label id="remember-wrap" hidden><input id="remember-key" type="checkbox"> Remember this connection in VS Code secret storage</label></div>
+          <div class="setup-buttons"><button id="check-provider" type="submit">Check connection</button><button id="forget-provider" type="button" class="quiet" hidden>Forget saved key</button></div>
+          <p class="step-status" id="provider-check" role="status" aria-live="polite"></p>
+        </form>
+      </div></section>
+      <button id="continue-agents" class="continue-agents" type="button" disabled>Continue with agents <span aria-hidden="true">→</span></button>
+    </section>
     <section class="content" aria-label="Agent workspace">
       <div class="heading"><div><p class="eyebrow">Agent workspace</p><h1>Agent dashboard</h1><p>Queue coding tasks, follow each agent’s milestones, and review the code it produces.</p></div><div class="head-actions"><button type="button" id="queue-batch">Queue multiple agents</button></div></div>
       <div class="statusline"><span class="mode" id="mode">Live coding agents</span><span id="status" role="status">Connecting to runner…</span><span id="capacity"></span><button type="button" id="connect-runner" class="connection-action" hidden>Start runner</button></div>
+      <p class="usage-strip" id="usage-strip" hidden><strong>Agent usage</strong> <span id="usage-data"></span></p>
       <p id="feedback" role="alert"></p>
       <section class="welcome" id="welcome" aria-label="Getting started">
         <span class="welcome-mark" aria-hidden="true">◇</span>
@@ -122,7 +174,7 @@ dialog#plan-dialog{width:min(755px,calc(100% - 22px))}
   <p id="plan-help" class="text-muted"></p><div id="plan-rows"></div>
   <div class="row"><button type="submit" id="plan-submit" class="primary">Queue agents</button></div><p class="danger" data-dialog-error role="alert"></p>
 </form></dialog>
-<dialog id="settings-dialog" aria-labelledby="settings-heading"><header><h2 id="settings-heading">Runner &amp; appearance</h2><button type="button" data-close aria-label="Close">×</button></header><div class="inside"><label>Appearance<select id="theme"><option value="auto">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label><div class="row"><button type="button" id="local" hidden>Start local runner</button><button type="button" id="token" hidden>Runner token</button></div></div></dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-heading"><header><h2 id="settings-heading">Runner &amp; appearance</h2><button type="button" data-close aria-label="Close">×</button></header><div class="inside"><label>Appearance<select id="theme"><option value="auto">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label><div class="row"><button type="button" id="edit-provider">Connection setup</button><button type="button" id="local" hidden>Start local runner</button><button type="button" id="token" hidden>Runner token</button></div></div></dialog>
 <dialog id="agent-dialog" aria-labelledby="agent-heading"><header><h2 id="agent-heading">Agent details</h2><button type="button" data-close aria-label="Close">×</button></header><div class="inside" id="agent-detail"></div></dialog>
 <script nonce="{{NONCE}}">
 'use strict';
@@ -151,17 +203,17 @@ function closedSuccess(action){
 }
 const send=async(action,payload={})=>{
   if(api){api.postMessage({action,payload});return;}
-  const routes={snapshot:['GET','/board'],add:['POST','/agents'],batch:['POST','/agents/batch'],result:['GET','/agents/'+payload.id+'/result'],comment:['POST','/agents/'+payload.id+'/comment'],cancel:['POST','/agents/'+payload.id+'/cancel']};
+  const routes={setup:['POST','/setup'],snapshot:['GET','/board'],add:['POST','/agents'],batch:['POST','/agents/batch'],result:['GET','/agents/'+payload.id+'/result'],comment:['POST','/agents/'+payload.id+'/comment'],cancel:['POST','/agents/'+payload.id+'/cancel']};
   const [method,url]=routes[action];
   try{
     const auth=sessionStorage.getItem('mergecrew-token');const headers=auth?{Authorization:'Bearer '+auth}:{};
     if(method==='POST')headers['content-type']='application/json';
-    const r=await fetch(url,{method,headers,signal:AbortSignal.timeout(6000),body:method==='POST'?JSON.stringify(payload):undefined});
+    const r=await fetch(url,{method,headers,redirect:'error',signal:AbortSignal.timeout(action==='setup'?22000:6000),body:method==='POST'?JSON.stringify(payload):undefined});
     const data=await r.json();
     if(!r.ok)throw Error(data.error);
-    if(action==='snapshot')receive({board:data});else if(action==='result')receive({result:data,id:payload.id});
+    if(action==='snapshot'||action==='setup')receive({board:data,action});else if(action==='result')receive({result:data,id:payload.id});
     else {closedSuccess(action);await poll();}
-  }catch(e){if(action==='snapshot')connection(false,e.message);else onError(e.message);}
+  }catch(e){if(action==='snapshot')connection(false,e.message);else if(action==='setup')setupFailed(e.message);else onError(e.message);}
 };
 function poll(){
   if(snapshotBusy)return;
@@ -176,17 +228,23 @@ function connection(valid,message){
   $('#live-indicator').classList.toggle('connected',valid);
   $('#live-indicator').textContent=valid?'Runner connected':'Runner unavailable';
   $('#status').textContent=message;
+  if(!valid)refreshSetup(message);
 }
 function receive(msg){
+  if(msg.context){setupContext=msg.context;refreshSetup();return;}
   if(msg.action==='snapshot')snapshotBusy=false;
-  if(msg.error){if(msg.action==='snapshot')connection(false,msg.error);else onError(msg.error);return;}
+  if(msg.error){if(msg.action==='snapshot')connection(false,msg.error);else if(msg.action==='setup')setupFailed(msg.error);else onError(msg.error);return;}
   if(msg.result){results.set(msg.id,msg.result);renderDetail(true);return;}
   if(!msg.board)return;
   if(msg.board.mode!=='live'){connection(false,'Connect a live MergeCrew runner.');return;}
   closedSuccess(msg.action);
   connection(true,msg.board.maxActive+' worker slots');
-  if(revision===msg.board.revision&&current?.project===msg.board.project&&current.maxActive===msg.board.maxActive)return;
-  current=msg.board;revision=current.revision;
+  const previous=current;
+  current=msg.board;
+  if(msg.action==='setup')setupSucceeded();
+  refreshSetup();
+  if(revision===current.revision&&previous?.setup?.instance===current.setup?.instance&&previous?.project===current.project&&previous?.maxActive===current.maxActive)return;
+  revision=current.revision;
   $('#project').textContent=current.project||'Agent board';
   $('#mode').textContent='Live · '+current.provider;
   $('#capacity').textContent=current.capacity?'Up to '+current.capacity+' agents per board':'';
@@ -394,7 +452,9 @@ preference.addEventListener('change',()=>setTheme($('#theme').value));
 if(api){$('#local').hidden=false;$('#local').onclick=$('#connect-runner').onclick=()=>send('startLocal');if(document.body.dataset.view!=='workspace'){$('#full-view').hidden=false;$('#full-view').onclick=()=>send('openWorkspace');}}
 else{$('#token').hidden=false;$('#token').onclick=()=>{const t=window.prompt('Runner access token (leave empty for local mode).');if(t!==null){if(t)sessionStorage.setItem('mergecrew-token',t);else sessionStorage.removeItem('mergecrew-token');poll();}};}
 window.addEventListener('message',e=>{if(api)receive(e.data);});
-render();poll();setInterval(()=>{if(!document.hidden)poll();},1200);
+{{SETUP_SCRIPT}}
+if(api)send('workspace');
+refreshSetup();render();poll();setInterval(()=>{if(!document.hidden)poll();},1200);
 </script>
 </body>
 </html>
