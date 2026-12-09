@@ -12,7 +12,7 @@ const stage = await mkdtemp(join(tmpdir(), 'mergecrew-package-'))
 try {
   await mkdir(destination, { recursive: true })
   await mkdir(join(stage, 'src'))
-  for (const file of ['board.html', 'connection.js', 'codex-cli.js', 'setup-ui.js', 'page.js', 'provider.js', 'store.js']) {
+  for (const file of ['board.html', 'connection.js', 'codex-cli.js', 'setup-ui.js', 'page.js', 'provider.js', 'starter-assignment.js', 'store.js']) {
     await copyFile(join(root, 'src', file), join(stage, 'src', file))
   }
 
