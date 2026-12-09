@@ -374,6 +374,7 @@ const draftField=$('#compose-text');
 const saveUi=changes=>{if(api)api.setState({...api.getState(),...changes});else for(const [k,v] of Object.entries(changes))sessionStorage.setItem('mergecrew-ui-'+k,v);};
 function fitComposer(){draftField.style.height='auto';draftField.style.height=Math.min(156,draftField.scrollHeight)+'px';}
 
+{{PLAN_HELPER}}
 const assignmentIdeas=[
   'Implement the smallest working version of the core feature. Keep the change scoped and list the files you touched.',
   'Write focused tests for the expected behavior and edge cases. Keep your work to test files and report what you ran.',
@@ -392,14 +393,19 @@ function openAgentPlan(goal,total){
   const lines=goal.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   const spread=lines.length===total?lines:null;
   const region=$('#plan-rows'),rows=[];
-  $('#plan-help').textContent='Review '+total+' assignments before sending. Starter suggestions are editable. Each agent gets its own checkout.'+
+  const help='Review '+total+' assignments before sending. Starter suggestions are editable. Each agent gets its own checkout.'+
     (current.requiresTarget?' Add a relative target file for every agent.':' Use different files or roles to avoid overlapping changes.');
+  let shortened=false;
   $('#plan-submit').textContent='Queue '+total+' agents';
   for(let i=0;i<total;i++){
     const row=make('div',undefined,'plan-row'),entry=make('div',undefined,'plan-entry');
     const n=i+1,task=make('textarea');task.required=true;task.maxLength=4000;task.setAttribute('aria-label','Assignment '+n);
     if(spread)task.value=spread[i];
-    else if(i<assignmentIdeas.length)task.value=('Project goal: '+goal+'\n\nAssignment: '+assignmentIdeas[i]).slice(0,4000);
+    else if(i<assignmentIdeas.length){
+      const starter=formatStarterAssignment(goal,assignmentIdeas[i],task.maxLength);
+      task.value=starter.text;
+      shortened ||= starter.shortened;
+    }
     else task.placeholder='Describe a distinct assignment for this agent';
     task.dataset.planTask='';
     entry.append(task);
@@ -408,6 +414,7 @@ function openAgentPlan(goal,total){
     }
     row.append(make('strong','Slot '+n),entry);rows.push(row);
   }
+  $('#plan-help').textContent=help+(shortened?' The goal was shortened in some drafts. Restore any important details before sending.':'');
   region.replaceChildren(...rows);openDialog('#plan-dialog');
 }
 $('#plan').onsubmit=e=>{
