@@ -7,6 +7,14 @@ const BOARD_CAPACITY=500;
 const BATCH_CAPACITY=200;
 const palette=['#75beff','#4fd1a1','#c4a3ff','#ffbe75','#fa869e','#66dce6','#e2db75','#aab7f6'];
 const safeText=(v,max)=>typeof v==='string'&&!!v.trim()&&v.length<=max;
+function settleUnsentComments(agent){
+  let changed=false;
+  for(const comment of agent.comments){
+    if(comment.state!=='queued')continue;
+    comment.state='not sent; add follow-up';changed=true;
+  }
+  return changed;
+}
 class Board {
   constructor(file,{max=3,taskTimeout=600000,provider,providerLabel='Codex CLI',requiresTarget=false,project=''}={}) {
     if(typeof provider!=='function')throw Error('A live coding agent provider is required.');
@@ -17,7 +25,12 @@ class Board {
     if(this.data.version!==2)throw Error('This is an old simulation board. Use a new state file for live tasks.');
     if(this.data.project!==project)throw Error('State belongs to another repository. Use a different state file.');
     let changed=false;
-    for(const a of this.data.agents)if(a.phase!=='queued'&&!ended.has(a.phase)){a.phase='interrupted';this.event(a,'Runner restarted during work; inspect old checkout and submit a new task.');changed=true;}
+    for(const a of this.data.agents){
+      if(a.phase!=='queued'&&!ended.has(a.phase)){
+        a.phase='interrupted';this.event(a,'Runner restarted during work; inspect old checkout and submit a new task.');changed=true;
+      }
+      if(ended.has(a.phase)&&settleUnsentComments(a))changed=true;
+    }
     if(!this.data.usageSalt){this.data.usageSalt=randomUUID();changed=true;}
     if(changed)this.save();
   }
@@ -56,7 +69,9 @@ class Board {
   cancel(id){
     const a=this.get(id);if(ended.has(a.phase)||a.phase==='cancelling')throw Error('Task is already ending or finished.');
     const running=this.controllers.get(id);
-    a.phase=running?'cancelling':'cancelled';this.event(a,running?'Stopping live worker':'Cancelled before starting');this.save();
+    a.phase=running?'cancelling':'cancelled';
+    if(!running)settleUnsentComments(a);
+    this.event(a,running?'Stopping live worker':'Cancelled before starting');this.save();
     running?.abort(Error('Cancelled by user.'));
   }
   pump(){
@@ -99,13 +114,13 @@ class Board {
       });
       if(ctl.signal.aborted)throw ctl.signal.reason;
       a.phase='done';a.progress=100;a.result=result;
-      for(const c of a.comments)if(c.state==='queued')c.state='not sent; add follow-up';
       this.event(a,'Agent finished; changes available for review');
     }catch(e){
       a.phase=a.phase==='cancelling'?'cancelled':this.closed?'interrupted':'failed';
       a.error=String(ctl.signal.aborted?ctl.signal.reason?.message:e.message).slice(0,350);
       this.event(a,a.phase==='cancelled'?'Cancelled':a.phase==='interrupted'?'Runner stopped':'Agent did not complete');
     }finally{
+      if(ended.has(a.phase))settleUnsentComments(a);
       clearTimeout(timeout);this.controllers.delete(a.id);this.save();this.pump();
     }
   }
