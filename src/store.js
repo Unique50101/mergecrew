@@ -126,9 +126,12 @@ class Board {
   }
   stop(){this.closed=true;for(const ctl of this.controllers.values())ctl.abort(Error('Runner stopped.'));}
   snapshot(){
+    // Dependencies always refer to earlier tasks, so blocked status propagates in one pass.
+    const blocked=new Set();
     const agents=this.data.agents.map(a=>{
       const deps=a.dependencies.map(id=>this.get(id).phase);
-      const status=a.phase!=='queued'?'':a.profileId&&a.profileId!==this.profileId?'waiting for original provider':deps.some(s=>ended.has(s)&&s!=='done')?'blocked by failed dependency':deps.some(s=>s!=='done')?'waiting for dependencies':'';
+      if(a.phase==='queued'&&a.dependencies.some((id,i)=>blocked.has(id)||(ended.has(deps[i])&&deps[i]!=='done')))blocked.add(a.id);
+      const status=a.phase!=='queued'?'':a.profileId&&a.profileId!==this.profileId?'waiting for original provider':blocked.has(a.id)?'blocked by failed dependency':deps.some(s=>s!=='done')?'waiting for dependencies':'';
       const {result,profileId,...rest}=a;
       return {...rest,status:status||a.phase,result:result?{summary:result.summary,files:result.files,fileCount:result.fileCount,notice:result.notice,base:result.base,hasPatch:!!result.patch,workspace:result.workspace}:undefined};
     });
