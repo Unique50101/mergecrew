@@ -48,12 +48,56 @@ test('dependencies only run after success; comments are acknowledged by provider
 test('cancellation waits for worker termination and never reports completion',async t=>{
   const board=new Board(temp(t),{max:1,provider:({signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>setTimeout(()=>reject(signal.reason),25),{once:true}))});
   const a=board.add({task:'run'}),b=board.add({task:'next'});
-  board.pump();board.cancel(a.id);
+  board.pump();board.comment(a.id,'Undelivered feedback');board.cancel(a.id);
   assert.equal(board.get(a.id).phase,'cancelling');assert.equal(board.get(b.id).phase,'queued');
   await until(()=>board.get(a.id).phase==='cancelled');
+  assert.equal(board.snapshot().agents[0].comments[0].state,'not sent; add follow-up');
   assert.notEqual(board.get(a.id).progress,100);
   assert.notEqual(board.get(b.id).phase,'queued');
   board.stop();await until(()=>board.controllers.size===0);
+});
+test('cancelling a queued task closes out and persists its unsent comments',t=>{
+  const file=temp(t);
+  const board=new Board(file,{provider:async()=>result('Unused')});
+  const agent=board.add({task:'Cancel this before a worker starts'});
+  board.comment(agent.id,'Feedback before start');
+  board.cancel(agent.id);
+  assert.equal(board.snapshot().agents[0].phase,'cancelled');
+  assert.equal(board.snapshot().agents[0].comments[0].state,'not sent; add follow-up');
+  assert.equal(JSON.parse(fs.readFileSync(file,'utf8')).agents[0].comments[0].state,'not sent; add follow-up');
+});
+test('failed tasks preserve delivered comments and close out only unsent comments',async t=>{
+  const board=new Board(temp(t),{provider:async({comments,delivered})=>{
+    delivered([comments()[0].id]);
+    throw Error('Test worker failed');
+  }});
+  const agent=board.add({task:'Fail after reading one comment'});
+  board.comment(agent.id,'First comment');
+  board.comment(agent.id,'Second comment');
+  board.pump();
+  await until(()=>board.get(agent.id).phase==='failed');
+  assert.deepEqual(board.snapshot().agents[0].comments.map(c=>c.state),[
+    'sent to provider','not sent; add follow-up'
+  ]);
+});
+test('restart reconciles unsent comments on ended tasks but keeps genuinely queued comments',t=>{
+  const file=temp(t);
+  const opts={provider:async()=>result('Unused')};
+  const board=new Board(file,opts);
+  for(const task of ['Was active','Previously ended','Still waiting']){
+    const agent=board.add({task});
+    board.comment(agent.id,'Undelivered feedback');
+  }
+  const saved=JSON.parse(fs.readFileSync(file,'utf8'));
+  saved.agents[0].phase='working';
+  saved.agents[1].phase='cancelled';
+  fs.writeFileSync(file,JSON.stringify(saved));
+  const restarted=new Board(file,opts);
+  assert.deepEqual(restarted.snapshot().agents.map(a=>[a.phase,a.comments[0].state]),[
+    ['interrupted','not sent; add follow-up'],
+    ['cancelled','not sent; add follow-up'],
+    ['queued','queued']
+  ]);
 });
 test('runner API rejects unauthorized, cross-origin, invalid paths and serves result',async t=>{
   const {server,board}=createRunner({file:temp(t),token:'test-secret',requiresTarget:true,provider:async()=>result('Worked')});
