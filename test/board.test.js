@@ -45,6 +45,49 @@ test('dependencies only run after success; comments are acknowledged by provider
   assert.equal(board.get(a.id).comments[0].state,'sent to provider');
   assert.equal(new Board(file,{provider:async()=>{}}).get(a.id).result.summary,'Finished first');
 });
+test('runner reports tasks blocked by a failed dependency through multiple levels',async t=>{
+  let finish;
+  const hold=new Promise(resolve=>{finish=resolve;});
+  const calls=[];
+  const {server,board}=createRunner({file:temp(t),provider:async({agent})=>{
+    calls.push(agent.task);
+    if(agent.task==='Fail prerequisite'){
+      await hold;
+      throw Error('Test worker failed');
+    }
+    return result('Finished '+agent.task);
+  }});
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+  const url='http://127.0.0.1:'+server.address().port;
+  const add=async(task,dependencies=[])=>{
+    const response=await fetch(url+'/agents',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({task,dependencies})});
+    assert.equal(response.status,201);
+    return response.json();
+  };
+  const statuses=async()=>{
+    const response=await fetch(url+'/board');
+    assert.equal(response.status,200);
+    return new Map((await response.json()).agents.map(a=>[a.id,a.status]));
+  };
+  let root,middle,leaf,cross,healthy;
+  try {
+    root=await add('Fail prerequisite');
+    middle=await add('Direct dependency',[root.id]);
+    leaf=await add('Indirect dependency',[middle.id]);
+    healthy=await add('Independent success');
+    cross=await add('Mixed dependencies',[healthy.id,leaf.id]);
+    const before=await statuses();
+    for(const agent of [middle,leaf,cross])assert.equal(before.get(agent.id),'waiting for dependencies');
+  }finally{finish();}
+  await until(()=>board.get(root.id).phase==='failed'&&board.get(healthy.id).phase==='done');
+  const after=await statuses();
+  assert.equal(after.get(root.id),'failed');
+  assert.equal(after.get(healthy.id),'done');
+  assert.equal(after.get(middle.id),'blocked by failed dependency');
+  assert.equal(after.get(leaf.id),'blocked by failed dependency');
+  assert.equal(after.get(cross.id),'blocked by failed dependency');
+  assert.deepEqual(calls,['Fail prerequisite','Independent success']);
+});
 test('cancellation waits for worker termination and never reports completion',async t=>{
   const board=new Board(temp(t),{max:1,provider:({signal})=>new Promise((_,reject)=>signal.addEventListener('abort',()=>setTimeout(()=>reject(signal.reason),25),{once:true}))});
   const a=board.add({task:'run'}),b=board.add({task:'next'});
