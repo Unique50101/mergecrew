@@ -21,4 +21,4 @@ mergecrew
 
 Open http://127.0.0.1:8787 and keep the terminal running. Choose Codex sign-in, an OpenAI API key for Codex, or an OpenAI-compatible endpoint and model ID. Select **Check connection**, then **Continue with agents**. The board displays usage reported for agent tasks on this project.
 
-Browser-entered keys stay in runner memory. The runner stores board state in `.mergecrew` under the current directory. You can select a different Git project with the `MERGECREW_REPO` environment variable. The [project guide](https://github.com/Unique50101/mergecrew#readme) includes the setup video, provider settings and remote runner instructions.
+Browser-entered keys stay in runner memory. The runner stores board state in `.mergecrew` under the current directory. You can select a different Git project with the `MERGECREW_REPO` environment variable. The [project guide](https://github.com/uniqueopensource/mergecrew#readme) includes the setup video, provider settings and remote runner instructions.

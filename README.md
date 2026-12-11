@@ -8,7 +8,7 @@
 
 ## Start here: VS Code
 
-1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew) or [download the v0.5.0 VSIX](https://github.com/Unique50101/mergecrew/releases/download/v0.5.0/MergeCrew-0.5.0.vsix). Install **Node.js 20+** and **Git** on the runner computer.
+1. Install [MergeCrew from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew) or [download the v0.5.0 VSIX](https://github.com/uniqueopensource/mergecrew/releases/download/v0.5.0/MergeCrew-0.5.0.vsix). Install **Node.js 20+** and **Git** on the runner computer.
 2. Open a trusted Git project with at least one commit. In the Command Palette, choose **MergeCrew: Open Agent Board**. Under **Open your project**, click **Start local runner**. Keep its terminal open.
 3. Choose a connection method below and click **Check connection**. In VS Code you can select **Remember this connection** to save the key for this workspace in VS Code secret storage.
 4. When the provider is ready, click the green **Continue with agents** button. Choose the number of agents, enter a task and review the assignments before sending a batch.
@@ -24,7 +24,7 @@
 
 Open **Settings → Connection setup** to switch providers or forget a saved key. Browser-entered keys stay in runner memory until you switch providers or stop the process.
 
-[Watch the setup walkthrough and a completed agent task (MP4)](https://github.com/Unique50101/mergecrew/raw/refs/heads/main/docs/media/mergecrew-setup.mp4)
+[Watch the setup walkthrough and a completed agent task (MP4)](https://github.com/uniqueopensource/mergecrew/raw/refs/heads/main/docs/media/mergecrew-setup.mp4)
 
 The runner clones the committed repository into a separate checkout for each task. It doesn't see uncommitted files, and it doesn't push, deploy, or merge changes into your project.
 
@@ -135,7 +135,7 @@ Three real agents used **Qwen2.5-Coder-0.5B-Instruct** through a local llama.cpp
 
 **100 tasks finished and 100 outputs matched the expected JSON in 29.2 seconds**, using Qwen2.5-Coder-0.5B-Instruct on a local llama.cpp endpoint with **4 active workers**. Every agent wrote a separate file in its own checkout. These were small, controlled tasks for validating the queue and isolation, not a benchmark for 100 concurrent agents or a large production build.
 
-[Read the test report](docs/media/live-100-results.json) · [See the v0.2 test script](https://github.com/Unique50101/mergecrew/blob/1380150a2ffe843c11ca29afdfdc0b76ecdb1537/test/live_100.py)
+[Read the test report](docs/media/live-100-results.json) · [See the v0.2 test script](https://github.com/uniqueopensource/mergecrew/blob/1380150a2ffe843c11ca29afdfdc0b76ecdb1537/test/live_100.py)
 
 ![100 agents queued with four running in the live board](docs/media/live-100-queue.png)
 

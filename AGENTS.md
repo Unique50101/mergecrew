@@ -11,7 +11,7 @@ MergeCrew is a UniqueOSS workspace for running and reviewing live coding agents.
 ## Start or verify work
 
 - Use the [README](README.md) for installation, runner setup, and the multi-agent workflow. Inside VS Code, run **MergeCrew: Open Agent Board** for the full editor workspace.
-- Run `npm test` before and after changes. The last v0.4.0 CI run was [47133143993](https://github.com/Unique50101/mergecrew/actions/runs/47133143993).
+- Run `npm test` before and after changes. The last v0.4.0 CI run was [47133143993](https://github.com/uniqueopensource/mergecrew/actions/runs/47133143993).
 - `test/workspace_smoke.py` exercises the installed VS Code workspace and sidebar, the review step, real provider outputs, and the diff view. The documented v0.4.0 check completed three live tasks; the separate v0.3.0 scale check validated 125 small live tasks with four workers. Do not describe that as 125 simultaneous agents.
 - Entry points: `src/extension.js` wires VS Code, `src/board.html` is the shared dashboard, and `src/server.js`, `src/store.js`, and `src/provider.js` implement the runner, queue, and adapters. Keep browser and VS Code behavior consistent.
 - Use [Marketplace Version History](https://marketplace.visualstudio.com/items?itemName=uniqueoss.mergecrew) to verify availability before announcing a release. Do not embed credentials or automatically publish, deploy, or merge agent changes.
