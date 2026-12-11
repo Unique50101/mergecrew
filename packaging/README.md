@@ -7,8 +7,8 @@ Run coding tasks in separate Git checkouts, follow each agent in a browser and r
 Use Node.js 20 or later and Git. Sign in to the GitHub npm registry with a GitHub username and a classic personal access token with `read:packages` at the password prompt.
 
 ```sh
-npm login --scope=@unique50101 --auth-type=legacy --registry=https://npm.pkg.github.com
-npm install -g @unique50101/mergecrew
+npm login --scope=@uniqueopensource --auth-type=legacy --registry=https://npm.pkg.github.com
+npm install -g @uniqueopensource/mergecrew
 ```
 
 ## Run
