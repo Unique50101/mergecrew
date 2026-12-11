@@ -22,7 +22,7 @@ try {
   await chmod(entry, 0o755)
   await copyFile(join(root, 'packaging/README.md'), join(stage, 'README.md'))
   await writeFile(join(stage, 'package.json'), JSON.stringify({
-    name: '@unique50101/mergecrew',
+    name: '@uniqueopensource/mergecrew',
     version: extension.version,
     description: 'Local runner and browser dashboard for MergeCrew coding agents.',
     license: extension.license,
