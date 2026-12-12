@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
-          scope: '@unique50101'
+          scope: '@uniqueopensource'
       - name: Verify release version and run tests
         run: |
           version=$(node -p "require('./package.json').version")
@@ -36,4 +36,4 @@ jobs:
       - name: Publish runner to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ github.token }}
-        run: npm publish "$RUNNER_TEMP/unique50101-mergecrew-$VERSION.tgz" --registry=https://npm.pkg.github.com
+        run: npm publish "$RUNNER_TEMP/uniqueopensource-mergecrew-$VERSION.tgz" --registry=https://npm.pkg.github.com
